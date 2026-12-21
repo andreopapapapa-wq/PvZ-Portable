@@ -4398,6 +4398,9 @@ void Board::MouseDown(int x, int y, int theClickCount)
 	UpdateMousePosition();
 	Widget::MouseDown(x, y, theClickCount);
 	mIgnoreMouseUp = !CanInteractWithBoardButtons();
+#ifdef __ANDROID__
+	mTouchStartY = -1;
+#endif
 	if (mTimeStopCounter > 0)
 		return;
 
@@ -4491,6 +4494,10 @@ void Board::MouseDown(int x, int y, int theClickCount)
 			if (!mPaused)
 			{
 				((SeedPacket*)aHitResult.mObject)->MouseDown(x, y, theClickCount);
+#ifdef __ANDROID__
+				if (theClickCount > 0 && mCursorObject->mCursorType == CursorType::CURSOR_TYPE_PLANT_FROM_BANK)
+					mTouchStartY = y;
+#endif
 			}
 			break;
 		case GameObjectType::OBJECT_TYPE_NEXT_GARDEN:
@@ -4515,6 +4522,10 @@ void Board::MouseDown(int x, int y, int theClickCount)
 		case GameObjectType::OBJECT_TYPE_WHEELBARROW:
 		case GameObjectType::OBJECT_TYPE_TREE_FOOD:
 			PickUpTool(aHitResult.mObjectType);
+#ifdef __ANDROID__
+			if (theClickCount > 0 && mCursorObject->mCursorType == CursorType::CURSOR_TYPE_SHOVEL)
+				mTouchStartY = y;
+#endif
 			break;
 		case GameObjectType::OBJECT_TYPE_PLANT:
 			((Plant*)aHitResult.mObject)->MouseDown(x, y, theClickCount);
@@ -4614,6 +4625,27 @@ bool Board::CanInteractWithBoardButtons()
 void Board::MouseUp(int x, int y, int theClickCount)
 {
 	Widget::MouseUp(x, y, theClickCount);
+#ifdef __ANDROID__
+	// A tap keeps the selection. Only a gesture starting on a card or
+	// shovel can act on release, so a second tap cannot plant twice.
+	const int startY = mTouchStartY;
+	mTouchStartY = -1;
+	if (startY >= 0 && theClickCount > 0 && !mIgnoreMouseUp)
+	{
+		if (y >= startY + 18 && y >= mSeedBank->mY + mSeedBank->mHeight &&
+			!mPaused && !mTimeStopCounter && mBoardFadeOutCounter < 0 &&
+			mApp->GetDialogCount() == 0 && mApp->mGameScene == GameScenes::SCENE_PLAYING)
+		{
+			const auto cursor = mCursorObject->mCursorType;
+			if (cursor == CursorType::CURSOR_TYPE_PLANT_FROM_BANK)
+				MouseDownWithPlant(x, y, 1);
+			else if (cursor == CursorType::CURSOR_TYPE_SHOVEL)
+				MouseDownWithTool(x, y, 1, cursor);
+			UpdateCursor();
+		}
+		return;
+	}
+#endif
 	if (mIgnoreMouseUp)
 	{
 		mIgnoreMouseUp = false;

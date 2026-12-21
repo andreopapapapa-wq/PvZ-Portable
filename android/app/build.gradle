@@ -99,7 +99,7 @@ android {
         if (!prebuilt) {
             externalNativeBuild {
                 cmake {
-                    def args = ["-DCMAKE_BUILD_TYPE=Release"]
+                    def args = ["-DCMAKE_BUILD_TYPE=Release", "-DLOW_MEMORY=ON"]
                     if (vcpkgRoot) {
                         args.add("-DCMAKE_TOOLCHAIN_FILE=${vcpkgRoot}/scripts/buildsystems/vcpkg.cmake")
                         args.add("-DVCPKG_OVERLAY_TRIPLETS=${rootDir}/../CMake/triplets")
