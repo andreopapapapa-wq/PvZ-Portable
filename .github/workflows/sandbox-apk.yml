@@ -4,6 +4,7 @@ on:
     branches: [android-sandbox]
     paths: ['android/**', 'CMake/**', 'CMakeLists.txt', 'src/**', '.github/workflows/sandbox-apk.yml']
 permissions:
+  actions: read
   contents: read
 env:
   VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/vcpkg-cache,readwrite
@@ -67,6 +68,17 @@ jobs:
     - uses: gradle/actions/setup-gradle@v6
       with:
         gradle-version: '9.9.1'
+    - name: Reuse checked native libraries for this Java-only packaging change
+      if: github.event.before == 'b8c279ddcf57dd9f9bb82edc9980ccb121ead702'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17470654338/zip > previous.zip
+        echo 'ad6f696c51c66f2dfce9c5d921a5eb4e5b6e105ca963f04cd137d7a3fa912f05  previous.zip' | sha256sum -c -
+        unzip -p previous.zip '*.apk' > previous.apk
+        unzip previous.apk 'lib/*'
+        mv lib android/app/src/main/jniLibs
+        echo 'ORG_GRADLE_PROJECT_usePrebuiltLibs=true' >> "$GITHUB_ENV"
     - name: Build universal test APK
       working-directory: android
       run: gradle assembleRelease --no-daemon --max-workers=2

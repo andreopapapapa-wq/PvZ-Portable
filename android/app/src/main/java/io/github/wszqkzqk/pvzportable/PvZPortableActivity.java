@@ -49,6 +49,13 @@ public class PvZPortableActivity extends SDLActivity {
         if (extDir != null && !extDir.exists()) extDir.mkdirs();
         Log.i(TAG, "Resource dir: " + (extDir != null ? extDir.getAbsolutePath() : "null"));
 
+        if (extDir != null && !hasGameResources(extDir)) {
+            try {
+                installBundledFiles(extDir);
+            } catch (java.io.IOException e) {
+                Log.w(TAG, "No usable bundled game data", e);
+            }
+        }
         if (!hasGameResources(extDir)) {
             super.onCreate(savedInstanceState);
             startActivity(new Intent(this, ResourceImportActivity.class));
@@ -148,6 +155,34 @@ public class PvZPortableActivity extends SDLActivity {
             requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE;
         }
         super.setRequestedOrientation(requestedOrientation);
+    }
+
+    private void installBundledFiles(File dir) throws java.io.IOException {
+        String[] files = getAssets().list("game/properties");
+        if (files == null || files.length == 0) return;
+        File props = new File(dir, "properties");
+        if (!props.isDirectory() && !props.mkdirs()) throw new java.io.IOException("properties");
+        for (String file : files) {
+            if (file.contains("/") || file.startsWith(".")) continue;
+            copyAsset("game/properties/" + file, new File(props, file));
+        }
+        // Publish the pack last so a partial first launch is retried.
+        copyAsset("game/main.pak", new File(dir, "main.pak"));
+    }
+
+    private void copyAsset(String name, File target) throws java.io.IOException {
+        File temp = File.createTempFile("install", ".tmp", target.getParentFile());
+        try {
+            try (java.io.InputStream in = getAssets().open(name);
+                 java.io.FileOutputStream out = new java.io.FileOutputStream(temp)) {
+                byte[] buffer = new byte[65536];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            }
+            if (!temp.renameTo(target)) throw new java.io.IOException(name);
+        } finally {
+            temp.delete();
+        }
     }
 
     private static boolean hasGameResources(File dir) {
