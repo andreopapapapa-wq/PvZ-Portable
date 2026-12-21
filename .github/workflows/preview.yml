@@ -2,7 +2,7 @@ name: Sandbox desktop preview
 on:
   push:
     branches: [android-sandbox]
-    paths: ['.github/workflows/preview.yml']
+    paths: ['.github/workflows/preview.yml', 'scripts/preview.inc']
 permissions:
   contents: read
 jobs:
@@ -235,6 +235,19 @@ jobs:
         s = p.read_text()
         hook = Path('scripts/preview.inc').read_text()
         p.write_text('#include <cstdio>\n'+s.replace('SDL_GL_SwapWindow(mApp->mWindow.get());',hook+'\nSDL_GL_SwapWindow(mApp->mWindow.get());'))
+        z = Path('src/Lawn/Zombie.cpp')
+        s = z.read_text()
+        marker = 'void Zombie::UpdateZombieGargantuar()\n{'
+        hit = ''' 
+            if (IsOnBoard() && mApp->IsSandbox()) {
+                if (auto request = std::fopen("preview-hit", "r")) {
+                    std::fclose(request);
+                    std::remove("preview-hit");
+                    TakeDamage(12000, 0U);
+                    return;
+                }
+            }'''
+        z.write_text('#include <cstdio>\n'+s.replace(marker, marker+'\n'+hit))
         PY
     - name: Build PvZ-Portable
       run: |

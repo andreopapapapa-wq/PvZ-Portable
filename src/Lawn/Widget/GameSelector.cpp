@@ -256,7 +256,11 @@ GameSelector::GameSelector(LawnApp* theApp)
 	const char* sandboxLabel = Sexy::FONT_DWARVENTODCRAFT18GREENINSET->CharWidth(U'П') > 0
 		? "Песочница" : "Sandbox";
 	mSandboxButton = MakeButton(GameSelector_Sandbox, this, sandboxLabel).release();
-	mSandboxButton->Resize(58, 252, 208, 33);
+	// Match the exact number of whole tiles drawn by DrawStoneButton.
+	const int caps = Sexy::IMAGE_BUTTON_LEFT->mWidth + Sexy::IMAGE_BUTTON_RIGHT->mWidth;
+	const int tile = Sexy::IMAGE_BUTTON_MIDDLE->mWidth;
+	const int width = caps + ((208 - caps) / tile) * tile;
+	mSandboxButton->Resize(171 - width / 2, 252, width, 33);
 	mSandboxButton->mBtnNoDraw = true;
 	mSandboxButton->mMouseVisible = false;
 

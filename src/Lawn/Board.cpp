@@ -746,6 +746,10 @@ void Board::PickZombieWaves()
 			}
 		}
 
+		// Introduce the brute immediately, then bring it back on flag waves.
+		if (mApp->IsSandbox() && (aWave == 0 || aIsFlagWave) && aZombiePicker.mZombieCount < MAX_ZOMBIES_IN_WAVE)
+			PutZombieInWave(ZombieType::ZOMBIE_GARGANTUAR, aWave, &aZombiePicker);
+
 		// Level 5-10 adds a Gargantuar to the final wave
 		if (mLevel == 50 && aIsFinalWave)
 		{

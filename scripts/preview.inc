@@ -2,7 +2,7 @@
 if (SDL_getenv("PVZ_PREVIEW")) {
     static Uint64 next = 0;
     if (SDL_GetTicks() >= next) {
-        next = SDL_GetTicks() + 350;
+        next = SDL_GetTicks() + 100;
         int w=0,h=0;
         SDL_GetWindowSizeInPixels(mApp->mWindow.get(), &w, &h);
         std::vector<unsigned char> data(w*h*4);

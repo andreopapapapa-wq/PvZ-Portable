@@ -8,7 +8,7 @@
         android:shortcutLongLabel="@string/shortcut_manage_data_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="io.github.wszqkzqk.pvzportable.sandbox.play"
+            android:targetPackage="io.github.wszqkzqk.pvzportable.sandbox.play.brute"
             android:targetClass="io.github.wszqkzqk.pvzportable.ResourceImportActivity" />
     </shortcut>
 </shortcuts>
