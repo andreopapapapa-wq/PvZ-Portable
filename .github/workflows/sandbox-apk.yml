@@ -69,7 +69,7 @@ jobs:
       with:
         gradle-version: '9.9.1'
     - name: Reuse checked native libraries for this Java-only packaging change
-      if: github.event.before == 'b8c279ddcf57dd9f9bb82edc9980ccb121ead702'
+      if: github.event.before == '73f11838a8dc50d4e7013dfacbb39f006dd1b4af'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
