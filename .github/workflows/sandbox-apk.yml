@@ -1,0 +1,90 @@
+name: Sandbox APK
+on:
+  push:
+    branches: [android-sandbox]
+    paths: ['android/**', 'CMake/**', 'CMakeLists.txt', 'src/**', '.github/workflows/sandbox-apk.yml']
+permissions:
+  contents: read
+env:
+  VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/vcpkg-cache,readwrite
+jobs:
+  build-android:
+    name: Build for Android (armeabi-v7a + arm64-v8a)
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+
+    - name: Set up Android SDK
+      uses: android-actions/setup-android@v4
+      with:
+        packages: '' # the build needs no extra SDK packages
+
+    - name: Install Android NDK
+      run: |
+        # Use the latest NDK available on the runner
+        if [ -n "$ANDROID_NDK_LATEST_HOME" ] && [ -d "$ANDROID_NDK_LATEST_HOME" ]; then
+          NDK_DIR="$ANDROID_NDK_LATEST_HOME"
+          echo "Using pre-installed NDK: $NDK_DIR"
+        else
+          # Fallback: install via sdkmanager
+          yes | sdkmanager --install "ndk;$(sdkmanager --list 2>/dev/null | grep -oP 'ndk;\K[\d.]+' | sort -V | tail -1)"
+          NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/*/ 2>/dev/null | sort -V | tail -1)
+          NDK_DIR="${NDK_DIR%/}"
+        fi
+        echo "ANDROID_NDK=$NDK_DIR" >> "$GITHUB_ENV"
+        echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+        echo "ANDROID_NDK_ROOT=$NDK_DIR" >> "$GITHUB_ENV"
+
+    # Key tracks the NDK version (compiler + chainload toolchain are in vcpkg's ABI hash) but not the system CMake version: vcpkg builds ports with its own pinned CMake.
+    - name: Get toolchain ID for cache key
+      run: |
+        NDK_VER=$(grep -oP 'Pkg\.Revision = \K[\d.]+' "$ANDROID_NDK/source.properties" || echo unknown)
+        echo "VCPKG_TC=ndk-$NDK_VER-lto" >> "$GITHUB_ENV"
+
+    - name: Restore vcpkg binary cache
+      uses: actions/cache@v6
+      with:
+        path: vcpkg-cache
+        key: vcpkg-android-${{ env.VCPKG_TC }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMake/triplets/*-android.cmake') }}
+        restore-keys: |
+          vcpkg-android-${{ env.VCPKG_TC }}-
+
+    - name: Setup vcpkg
+      uses: lukka/run-vcpkg@v11
+      with:
+        vcpkgJsonGlob: vcpkg.json
+
+
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        gradle-version: '9.9.1'
+    - name: Build universal test APK
+      working-directory: android
+      run: gradle assembleRelease --no-daemon --max-workers=2
+    - name: Copy APK
+      run: |
+        mkdir -p dist
+        find android -name "*.apk" -path "*/release/*" -exec cp {} dist/pvz-portable-android-universal.apk \;
+
+        apk=dist/pvz-portable-android-universal.apk
+        unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-files"
+        for abi in armeabi-v7a arm64-v8a; do
+          grep -Fx "lib/$abi/libmain.so" "$RUNNER_TEMP/apk-files"
+        done
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: pvz-portable-android
+        path: dist/
+        if-no-files-found: error
+
