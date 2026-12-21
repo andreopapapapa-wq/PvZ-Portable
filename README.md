@@ -100,7 +100,9 @@ Inside this directory, the game maintains:
 
 ### Android
 
-Download the prebuilt `arm64-v8a` APK from [Releases](https://github.com/wszqkzqk/PvZ-Portable/releases) (or build from source for other ABIs). Requires Android 7.0+.
+This fork builds a universal Android 7.0+ APK for `armeabi-v7a` and `arm64-v8a`. Download the `pvz-portable-android` artifact from a successful CI build.
+
+The Sandbox button opens Endless Day on the front lawn with unlimited sun, 40 base plants and tougher waves. It shares the hidden Endless Day save slot. Plant recharge times still apply.
 
 1. **First Launch:** Install and open the APK. When no assets are detected, the resource import screen opens automatically.
 2. **Import Assets:** Select either:

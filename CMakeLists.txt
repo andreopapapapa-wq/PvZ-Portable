@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.12...4.0)
 
+# Gradle configures a separate CMake build directory for each ABI.
+# vcpkg needs the matching triplet before project() loads its toolchain.
+if(ANDROID_ABI STREQUAL "armeabi-v7a")
+    set(VCPKG_TARGET_TRIPLET "arm-android" CACHE STRING "Android vcpkg triplet")
+elseif(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(VCPKG_TARGET_TRIPLET "arm64-android" CACHE STRING "Android vcpkg triplet")
+endif()
+
 project(pvz-portable LANGUAGES C CXX)
 
 include(CMake/ProjectVersion.cmake)

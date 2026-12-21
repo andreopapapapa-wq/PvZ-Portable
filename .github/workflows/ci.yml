@@ -633,7 +633,7 @@ jobs:
         path: dist/
 
   build-android:
-    name: Build for Android (arm64-v8a)
+    name: Build for Android (armeabi-v7a + arm64-v8a)
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v6
@@ -677,7 +677,7 @@ jobs:
       uses: actions/cache@v6
       with:
         path: vcpkg-cache
-        key: vcpkg-android-${{ env.VCPKG_TC }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMake/triplets/arm64-android.cmake') }}
+        key: vcpkg-android-${{ env.VCPKG_TC }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'CMake/triplets/*-android.cmake') }}
         restore-keys: |
           vcpkg-android-${{ env.VCPKG_TC }}-
 
@@ -719,7 +719,13 @@ jobs:
     - name: Copy APK
       run: |
         mkdir -p dist
-        find android -name "*.apk" -path "*/release/*" -exec cp {} dist/pvz-portable-android-arm64-v8a.apk \;
+        find android -name "*.apk" -path "*/release/*" -exec cp {} dist/pvz-portable-android-universal.apk \;
+
+        apk=dist/pvz-portable-android-universal.apk
+        unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-files"
+        for abi in armeabi-v7a arm64-v8a; do
+          grep -Fx "lib/$abi/libmain.so" "$RUNNER_TEMP/apk-files"
+        done
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v7
@@ -890,7 +896,7 @@ jobs:
         cd ../..
 
         echo "Preparing Android file..."
-        mv artifacts/pvz-portable-android/pvz-portable-android-arm64-v8a.apk release_files/pvz-portable-android-arm64-v8a.apk
+        mv artifacts/pvz-portable-android/pvz-portable-android-universal.apk release_files/pvz-portable-android-universal.apk
 
         echo "Preparing iOS file..."
         mv artifacts/pvz-portable-ios/pvz-portable-ios-arm64.ipa release_files/pvz-portable-ios-arm64.ipa

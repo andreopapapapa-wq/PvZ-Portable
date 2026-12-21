@@ -253,6 +253,13 @@ GameSelector::GameSelector(LawnApp* theApp)
 	mOverlayWidget = new GameSelectorOverlay(this);
 	mOverlayWidget->Resize(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
 
+	const char* sandboxLabel = Sexy::FONT_DWARVENTODCRAFT18GREENINSET->CharWidth(U'П') > 0
+		? "Песочница" : "Sandbox";
+	mSandboxButton = MakeButton(GameSelector_Sandbox, this, sandboxLabel).release();
+	mSandboxButton->Resize(58, 252, 208, 33);
+	mSandboxButton->mBtnNoDraw = true;
+	mSandboxButton->mMouseVisible = false;
+
 	mStoreButton = MakeNewButton(
 		GameSelector::GameSelector_Store,
 		this,
@@ -360,6 +367,7 @@ GameSelector::GameSelector(LawnApp* theApp)
 	AddWidget(mQuitButton);
 	AddWidget(mHelpButton);
 	AddWidget(mStoreButton);
+	AddWidget(mSandboxButton);
 	AddWidget(mAlmanacButton);
 	AddWidget(mOverlayWidget);
 }
@@ -827,6 +835,8 @@ void GameSelector::Update()
 			mOptionsButton->mMouseVisible = true;
 			mQuitButton->mMouseVisible = true;
 			mStoreButton->mMouseVisible = true;
+			mSandboxButton->mBtnNoDraw = false;
+			mSandboxButton->mMouseVisible = true;
 			mAlmanacButton->mMouseVisible = true;
 			mChangeUserButton->mMouseVisible = true;
 			mZombatarButton->mMouseVisible = true;
@@ -1152,6 +1162,7 @@ void GameSelector::ClickedAdventure()
 	mHelpButton->SetDisabled(true);
 	mChangeUserButton->SetDisabled(true);
 	mStoreButton->SetDisabled(true);
+	mSandboxButton->SetDisabled(true);
 	mAlmanacButton->SetDisabled(true);
 	mSurvivalButton->SetDisabled(true);
 	mZenGardenButton->SetDisabled(true);
@@ -1195,6 +1206,10 @@ void GameSelector::ButtonDepress(int theId)
 
 	switch (theId)
 	{
+	case GameSelector_Sandbox:
+		mApp->KillGameSelector();
+		mApp->PreNewGame(GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1, true);
+		break;
 	case GameSelector::GameSelector_Adventure:
 		ClickedAdventure();
 		break;

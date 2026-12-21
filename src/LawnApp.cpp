@@ -2261,6 +2261,8 @@ SeedType LawnApp::GetAwardSeedForLevel(int theLevel)
 
 int LawnApp::GetSeedsAvailable()
 {
+	if (mBoard && IsSandbox())
+		return SeedType::SEED_GATLINGPEA; // Base plants, without changing profile purchases.
 	int aLevel = mPlayerInfo->GetLevel();
 	if (HasFinishedAdventure() || aLevel > 50)
 	{

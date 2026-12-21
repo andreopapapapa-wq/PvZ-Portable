@@ -658,7 +658,12 @@ void Board::PickZombieWaves()
 		}
 
 		int& aZombiePoints = aZombiePicker.mZombiePoints;
-		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
+		if (mApp->IsSandbox())
+		{
+			const int wave = mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + aWave;
+			aZombiePoints = 6 + wave / 2;
+		}
+		else if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
 		{
 			aZombiePoints = (mChallenge->mSurvivalStage * GetNumWavesPerSurvivalStage() + aWave + 10) * 2 / 5 + 1;
 		}
@@ -1383,6 +1388,8 @@ void Board::InitLevel()
 	{
 		mSunMoney = 50;
 	}
+	if (mApp->IsSandbox())
+		mSunMoney = 9990;
 
 	memset(mRowPickingArray, 0, sizeof(mRowPickingArray));
 	for (int aRow = 0; aRow < MAX_GRID_SIZE_Y; aRow++)
@@ -5202,6 +5209,8 @@ bool Board::HasLevelAwardDropped()
 
 void Board::UpdateSunSpawning()
 {
+	if (mApp->IsSandbox())
+		return;
 	if (StageIsNight() ||
 		HasLevelAwardDropped() ||
 		mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_RAINING_SEEDS ||
@@ -8510,6 +8519,8 @@ void Board::KeyChar(char theChar)
 
 void Board::AddSunMoney(int theAmount)
 {
+	if (mApp->IsSandbox())
+		return;
 	mSunMoney += theAmount;
 	mSunMoney = std::min(mSunMoney, 9990);
 	if (mSunMoney >= 8000)
@@ -8548,6 +8559,8 @@ int Board::CountCoinsBeingCollected()
 
 bool Board::TakeSunMoney(int theAmount)
 {
+	if (mApp->IsSandbox())
+		return true;
 	if (CanTakeSunMoney(theAmount))
 	{
 		mSunMoney -= theAmount;
@@ -8561,7 +8574,9 @@ bool Board::TakeSunMoney(int theAmount)
 
 bool Board::CanTakeSunMoney(int theAmount)
 {
-	return theAmount <= mSunMoney + CountSunBeingCollected();
+	if (mApp->IsSandbox())
+		return true;
+	return theAmount <= mSunMoney || theAmount <= mSunMoney + CountSunBeingCollected();
 }
 
 void Board::ProcessDeleteQueue()

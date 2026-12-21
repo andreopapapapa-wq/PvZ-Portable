@@ -64,7 +64,8 @@ private:
 		GameSelector_ZenGarden,
 		GameSelector_Survival,
 		GameSelector_Zombatar,
-		GameSelector_Achievements
+		GameSelector_Achievements,
+		GameSelector_Sandbox
 	};
 
 public:
@@ -77,6 +78,7 @@ public:
 	NewLawnButton*              mQuitButton;
 	NewLawnButton*              mHelpButton;
 	NewLawnButton*              mStoreButton;
+	LawnStoneButton*            mSandboxButton;
 	NewLawnButton*              mAlmanacButton;
 	NewLawnButton*              mZenGardenButton;
 	NewLawnButton*              mSurvivalButton;
