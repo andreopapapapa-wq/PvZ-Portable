@@ -5688,7 +5688,23 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 		g->SetClipRect(theDrawPos.mImageOffsetX - 200.0f, theDrawPos.mImageOffsetY + theDrawPos.mBodyY - 78.0f, 520, aDrawHeight);
 	}
 
-	int aFadeAlpha = 255;
+	if (mZombiePhase==PHASE_ZOMBIE_BURNED) {
+        int who=mBoxer?0:mZombieType==ZOMBIE_TRAFFIC_CONE?1:mZombieType==ZOMBIE_PAIL?2:
+            (mZombieType==ZOMBIE_GARGANTUAR||mZombieType==ZOMBIE_REDEYE_GARGANTUAR)?3:-1;
+        if(who>=0){
+            const char* path[]={"properties/ash-box.png","properties/ash-short.png","properties/ash-biker.png","properties/ash-brute.png"};
+            auto& ref=mApp->mAshPose[who];
+            if(!ref.mSharedImage)ref=mApp->GetSharedImage(path[who]);
+            Image* sheet=ref;
+            int k=std::clamp((128-int(mPhaseCounter))/2,0,63);
+            int n=who==3?192:who==1?104:144;
+            if(sheet) {
+                g->DrawImageMirror(sheet,who==3?-51:36-n/2,int(theDrawPos.mBodyY)+125-n,Rect(k%8*n,k/8*n,n,n),mMindControlled);
+                return;
+            }
+        }
+    }
+    int aFadeAlpha = 255;
 	if (mZombieFade >= 0)
 	{
 		aFadeAlpha = std::clamp(255 * mZombieFade / 10, 0, 255);
@@ -8874,7 +8890,14 @@ void Zombie::ApplyBurn()
 	{
 		DieWithLoot();
 	}
-	else if (mZombieType == ZOMBIE_BUNGEE || mZombieType == ZOMBIE_YETI || Zombie::IsZombotany(mZombieType) || IsBobsledTeamWithSled() || IsFlying() || !mHasHead)
+	else if(mBoxer || mZombieType==ZOMBIE_TRAFFIC_CONE || mZombieType==ZOMBIE_PAIL || mZombieType==ZOMBIE_GARGANTUAR || mZombieType==ZOMBIE_REDEYE_GARGANTUAR){
+        SetAnimRate(0.f);
+        mZombiePhase=PHASE_ZOMBIE_BURNED;
+        mPhaseCounter=128;
+        mJustGotShotCounter=0;
+        DropLoot();
+    }
+    else if (mZombieType == ZOMBIE_BUNGEE || mZombieType == ZOMBIE_YETI || Zombie::IsZombotany(mZombieType) || IsBobsledTeamWithSled() || IsFlying() || !mHasHead)
 	{
 		SetAnimRate(0.0f);
 		Reanimation* aHeadReanim = mApp->ReanimationTryToGet(mSpecialHeadReanimID);

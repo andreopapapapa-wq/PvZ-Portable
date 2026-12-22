@@ -1,4 +1,4 @@
-name: Boxer desktop preview
+name: FPV desktop preview
 on:
   push:
     branches: [android-sandbox]

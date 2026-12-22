@@ -246,7 +246,7 @@ public:
 	int								GetSeedsAvailable();
 	Sexy::SharedImageRef mBruteAtlas, mBruteBite, mSheriff, mSilverStar;
 	Sexy::SharedImageRef mBikerAtlas[4], mBruteIdle;
-	Sexy::SharedImageRef mBoxerAtlas[5], mCustomPoses[20], mLooseHands;
+	Sexy::SharedImageRef mBoxerAtlas[5], mCustomPoses[20], mLooseHands, mFPVPlant, mFPVBlast, mFPVFlight, mAshPose[4];
     bool mSandboxSelected = false;
     bool IsSandbox() const { return mSandboxSelected && mGameMode >= GAMEMODE_SURVIVAL_ENDLESS_STAGE_1 && mGameMode <= GAMEMODE_SURVIVAL_ENDLESS_STAGE_5; }
     bool IsBoxingLawn() const { return IsSandbox() && mGameMode == GAMEMODE_SURVIVAL_ENDLESS_STAGE_1; }

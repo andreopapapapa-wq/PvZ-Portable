@@ -67,6 +67,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 	int aGridX = mBoard->PixelToGridXKeepOnBoard(theX, theY);
 	mProjectileType = theProjectileType;
 	mSheriffStar = false;
+    mFPV=false; mBlastTick=0;
 	mPosX = theX;
 	mPosY = theY;
 	mPosZ = 0.0f;
@@ -942,6 +943,31 @@ void Projectile::DoImpact(Zombie* theZombie)
 
 void Projectile::Update()
 {
+    if(mFPV){
+        if(mApp->mGameScene!=GameScenes::SCENE_PLAYING)return;
+        if(mBlastTick){if(++mBlastTick>64)Die();return;}
+        ++mProjectileAge;
+        if(mProjectileAge<24)return;
+        mPosX+=5.0f;
+        int col=mBoard->PixelToGridXKeepOnBoard(int(mPosX),int(mPosY));
+        mPosY=mBoard->GridToPixelY(col,mRow)+40.f;
+        mX=int(mPosX);
+        mY=int(mPosY)-36;
+        for(Zombie* enemy:mBoard->mZombies){
+            if(enemy->mDead || enemy->mRow!=mRow || !enemy->EffectedByDamage(127))continue;
+            Rect r=enemy->GetZombieRect();
+            if(mX+15<r.mX || mX>r.mX+r.mWidth+6)continue;
+            mX=r.mX+r.mWidth/2;
+            mY=int(mPosY);
+            mBlastTick=1;
+            mApp->PlayFoley(FoleyType::FOLEY_CHERRYBOMB);
+            mBoard->KillAllZombiesInRadius(mRow,mX,mY,115,1,true,127);
+            mBoard->ShakeBoard(3,-4);
+            return;
+        }
+        if(mX>850)Die();
+        return;
+    }
 	mProjectileAge++;
 	if (mApp->mGameScene != GameScenes::SCENE_PLAYING && !mBoard->mCutScene->ShouldRunUpsellBoard())
 		return;
@@ -977,6 +1003,16 @@ void Projectile::Update()
 
 void Projectile::Draw(Graphics* g)
 {
+    if(mFPV){
+        if(!mBlastTick && mProjectileAge<24)return;
+        auto& ref=mBlastTick?mApp->mFPVBlast:mApp->mFPVFlight;
+        if(!ref.mSharedImage)ref=mApp->GetSharedImage(mBlastTick?"properties/fpv-blast.png":"properties/fpv-flight.png");
+        Image* sheet=ref;
+        int n=mBlastTick?224:68;
+        int k=mBlastTick?mBlastTick-1:(mProjectileAge-24)%8;
+        if(sheet)g->DrawImage(sheet,-n/2,-n/2,Rect(k%8*n,k/8*n,n,n));
+        return;
+    }
 	const ProjectileDefinition& aProjectileDef = GetProjectileDef();
 
 	Image* aImage = nullptr;
@@ -1081,6 +1117,7 @@ void Projectile::Draw(Graphics* g)
 
 void Projectile::DrawShadow(Graphics* g)
 {
+    if(mFPV)return;
 	int aCelCol = 0;
 	float aScale = 1.0f;
 	float aStretch = 1.0f;

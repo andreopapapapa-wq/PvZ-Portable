@@ -2275,7 +2275,7 @@ int LawnApp::GetSeedsAvailable()
 
 bool LawnApp::HasSeedType(SeedType theSeedType)
 {
-	if (theSeedType == SEED_SHERIFF) return true;
+	if (theSeedType == SEED_SHERIFF || theSeedType == SEED_FPV) return true;
 	if (IsTrialStageLocked() && theSeedType >= SeedType::SEED_JALAPENO)
 		return false;
 
