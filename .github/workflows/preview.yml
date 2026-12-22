@@ -1,4 +1,4 @@
-name: Frontier desktop preview
+name: Frontier menu desktop preview
 on:
   push:
     branches: [android-sandbox]
