@@ -152,7 +152,10 @@ public:
 	GameSelector*               mParent;
 
 public:
-	GameSelectorOverlay(GameSelector* theGameSelector);
+	bool picking = false;
+    bool loaded = false;
+    void MouseDown(int x, int y, int clicks) override;
+    GameSelectorOverlay(GameSelector* theGameSelector);
 	~GameSelectorOverlay() override { }
 
 	void         Draw(Graphics* g) override;

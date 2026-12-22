@@ -194,6 +194,8 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	mAnimTicksPerFrame = 12;
 	mAnimFrames = 12;
 	mZombieAge = 0;
+    mBoxer=false;
+    mPunchStart=0;
 	mTargetCol = -1;
 	mZombiePhase = ZombiePhase::PHASE_ZOMBIE_NORMAL;
 	mZombieHeight = ZombieHeight::HEIGHT_ZOMBIE_NORMAL;
@@ -3492,7 +3494,7 @@ void Zombie::DropPole()
 
 bool Zombie::CanLoseBodyParts()
 {
-	return mZombieType != ZOMBIE_PAIL &&
+	return !mBoxer && mZombieType != ZOMBIE_PAIL &&
 		mZombieType != ZombieType::ZOMBIE_ZAMBONI &&
 		mZombieType != ZombieType::ZOMBIE_BUNGEE &&
 		mZombieType != ZombieType::ZOMBIE_CATAPULT &&
@@ -4112,6 +4114,11 @@ void Zombie::UpdateZombieWalking()
 {
 	if (ZombieNotWalking())
 		return;
+    if (mBoxer || mZombieType == ZOMBIE_GARGANTUAR || mZombieType == ZOMBIE_REDEYE_GARGANTUAR) {
+        const float speed=(mBoxer ? 0.32f : 0.285f)*(IsMovingAtChilledSpeed()?CHILLED_SPEED_FACTOR:1.f);
+        mPosX += IsWalkingBackwards()?speed:-speed;
+        return;
+    }
 
 	Reanimation* aBodyReanim = mApp->ReanimationTryToGet(mBodyReanimID);
 	if (aBodyReanim)
@@ -5737,7 +5744,22 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 		const float distance = (mMindControlled ? mPosX : -mPosX);
 		return static_cast<int>(std::floor(distance * 64.0f / stride)) & 63;
 	};
-	if (mZombieType == ZOMBIE_PAIL && mZombiePhase != PHASE_ZOMBIE_BURNED)
+	if (mBoxer && mZombiePhase != PHASE_ZOMBIE_BURNED) {
+        const int action=mZombiePhase==PHASE_ZOMBIE_DYING ? 4 : mIsEating ? 2 : resting ? 0 : BoxingGuard() ? 3 : 1;
+        const char* paths[]={"properties/box-idle.png","properties/box-walk.png","properties/box-hit.png","properties/box-block.png","properties/box-ko.png"};
+        auto& atlas=mApp->mBoxerAtlas[action];
+        if(!atlas.mSharedImage) atlas=mApp->GetSharedImage(paths[action]);
+        Image* sheet=atlas;
+        int n=action==4?224:144;
+        if (sheet && sheet->mWidth==8*n && sheet->mHeight==8*n) {
+            int k=action==0?idleFrame:action==4?std::clamp(int(aBodyReanim->mAnimTime*64),0,63):action==2?((mZombieAge-mPunchStart)%80)*64/80:strideFrame(56.f);
+            Graphics sprite(*g);
+            sprite.SetColorizeImages(true); sprite.SetColor(aColorOverride);
+            sprite.DrawImageMirror(sheet,36-n/2,int(theDrawPos.mBodyY)+125-n,Rect(k%8*n,k/8*n,n,n),mMindControlled);
+            return;
+        }
+    }
+    if (mZombieType == ZOMBIE_PAIL && mZombiePhase != PHASE_ZOMBIE_BURNED)
 	{
 		const bool dying = mZombiePhase == PHASE_ZOMBIE_DYING;
 		const int action = dying ? 2 : mIsEating ? 1 : resting ? 3 : 0;
@@ -6802,6 +6824,7 @@ void Zombie::ConvertToNormalZombie()
 
 void Zombie::StartEating()
 {
+    if (mBoxer && !mIsEating) mPunchStart=mZombieAge;
 	if (mIsEating)
 		return;
 
@@ -7184,7 +7207,11 @@ void Zombie::EatPlant(Plant* thePlant)
 		}
 	}
 
-	thePlant->mPlantHealth -= DAMAGE_PER_EAT;
+	if (mBoxer) {
+        if ((mZombieAge-mPunchStart)%80 != 40) return;
+        thePlant->mPlantHealth -= 160;
+        mApp->PlayFoley(FoleyType::FOLEY_SHIELD_HIT);
+    } else thePlant->mPlantHealth -= DAMAGE_PER_EAT;
 	thePlant->mRecentlyEatenCountdown = 50;
 	if (mApp->IsIZombieLevel() && mJustGotShotCounter < -500)
 	{
@@ -8057,6 +8084,7 @@ void Zombie::TakeBodyDamage(int theDamage, unsigned int theDamageFlags)
 
 void Zombie::TakeDamage(int theDamage, unsigned int theDamageFlags)
 {
+    if (BoxingGuard()) return;
 	if (mZombiePhase == ZombiePhase::PHASE_JACK_IN_THE_BOX_POPPING || IsDeadOrDying())
 		return;
 

@@ -107,6 +107,9 @@ public:
 	int32_t                         mShieldJustGotShotCounter;
 	int32_t                         mShieldRecoilCounter;
 	int32_t                         mZombieAge;
+    bool mBoxer;
+    int mPunchStart;
+    bool BoxingGuard() { return mBoxer && !mIsEating && IsOnBoard() && !IsImmobilizied() && (mZombieAge % 680) >= 300 && (mZombieAge % 680) < 492; }
 	ZombieHeight                    mZombieHeight;
 	int32_t                         mPhaseCounter;
 	int32_t                         mFromWave;

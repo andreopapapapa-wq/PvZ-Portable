@@ -54,6 +54,47 @@ static float gFlowerCenter[3][2] = { { 765.0f, 483.0f }, { 663.0f, 455.0f }, { 7
 void GameSelectorOverlay::Draw(Graphics* g)
 {
 	mParent->DrawOverlay(g);
+    if (!picking) return;
+    auto box = [&](int x,int y,int w,int h,Color c){g->SetColor(c);g->FillRect(x,y,w,h);};
+    auto label = [&](const char* str,int x,int y){
+        g->SetColor(Color::White);
+        g->DrawString(str,x-g->StringWidth(str)/2,y);
+    };
+    box(0,0,800,600,Color(10,16,30,190));
+    box(49,62,702,482,Color(33,24,24));
+    box(54,67,692,472,Color(163,116,69));
+    box(60,73,680,460,Color(47,64,62));
+    g->SetFont(Sexy::FONT_DWARVENTODCRAFT18YELLOW);
+    label("SANDBOX",400,110);
+    const char* names[]={"1. Day","2. Night","3. Pool","4. Fog","5. Roof"};
+    Image* pics=Sexy::IMAGE_SURVIVAL_THUMBNAILS;
+    for(int i=0;i<5;i++){
+        int x=90+212*(i%3)+(i>=3?106:0),y=130+168*(i/3);
+        box(x,y,196,150,Color(19,30,24));
+        box(x+3,y+3,190,144,i==0?Color(142,94,34):Color(61,79,104));
+        if(pics){
+            int w=pics->GetCelWidth(),h=pics->GetCelHeight();
+            g->DrawImage(pics,Rect(x+8,y+7,180,102),Rect(i%pics->mNumCols*w,i/pics->mNumCols*h,w,h));
+        }
+        label(names[i],x+98,y+137);
+    }
+    box(315,472,170,43,Color(31,40,44));
+    label("Back",400,502);
+}
+
+void GameSelectorOverlay::MouseDown(int x,int y,int)
+{
+    if (!picking) return;
+    int slot=-1;
+    for (int i=0;i<5;i++)
+        if (Rect(90+212*(i%3)+(i>=3?106:0),130+168*(i/3),196,150).Contains(x,y)) slot=i;
+    if(slot<0 && !Rect(315,472,170,43).Contains(x,y)) return;
+    picking=mMouseVisible=false;
+    if(slot<0) return;
+    LawnApp* app=mParent->mApp;
+    app->mSandboxSelected=true;
+    app->KillGameSelector();
+    app->PreNewGame(static_cast<GameMode>(GAMEMODE_SURVIVAL_ENDLESS_STAGE_1+slot),true);
 }
 
 GameSelectorOverlay::GameSelectorOverlay(GameSelector* theGameSelector)
@@ -1216,10 +1257,12 @@ void GameSelector::ButtonDepress(int theId)
 
 	switch (theId)
 	{
-	case GameSelector_Sandbox:
-		mApp->KillGameSelector();
-		mApp->PreNewGame(GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1, true);
-		break;
+	case GameSelector_Sandbox: {
+        auto* menu=static_cast<GameSelectorOverlay*>(mOverlayWidget);
+        if (!menu->loaded) {mResourceGroups.Acquire("DelayLoad_ChallengeScreen");menu->loaded=true;}
+        menu->picking=menu->mMouseVisible=true;
+        break;
+    }
 	case GameSelector::GameSelector_Adventure:
 		ClickedAdventure();
 		break;
@@ -1232,6 +1275,7 @@ void GameSelector::ButtonDepress(int theId)
 		mApp->ShowChallengeScreen(ChallengePage::CHALLENGE_PAGE_PUZZLE);
 		break;
 	case GameSelector::GameSelector_Survival:
+        mApp->mSandboxSelected=false;
 		mApp->KillGameSelector();
 		mApp->ShowChallengeScreen(ChallengePage::CHALLENGE_PAGE_SURVIVAL);
 		break;

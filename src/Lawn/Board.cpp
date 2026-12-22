@@ -2663,6 +2663,11 @@ Zombie* Board::AddZombieInRow(ZombieType theZombieType, int theRow, int theFromW
 	bool aVariant = !Rand(5);
 	Zombie* aZombie = mZombies.DataArrayAlloc();
 	aZombie->ZombieInitialize(theRow, theZombieType, aVariant, nullptr, theFromWave);
+    if (mApp->IsBoxingLawn() && theFromWave == -2 && theZombieType == ZOMBIE_NORMAL) {
+        bool seen=false;
+        for(auto* other : mZombies) if(other->mBoxer) seen=true;
+        aZombie->mBoxer=!seen;
+    }
 	if (theZombieType == ZombieType::ZOMBIE_BOBSLED && aZombie->IsOnBoard())
 	{
 		for (int _i = 0; _i < 3; _i++)
@@ -4968,6 +4973,12 @@ int Board::TotalZombiesHealthInWave(int theWaveIndex)
 void Board::SpawnZombieWave()
 {
 	mChallenge->SpawnZombieWave();
+    if (mApp->IsBoxingLawn() && mCurrentWave % 2 == 0) {
+        if (Zombie* boxer=AddZombieInRow(ZOMBIE_NORMAL, (mCurrentWave+2)%5, mCurrentWave)) {
+            boxer->mBoxer=true;
+            boxer->mBodyHealth=boxer->mBodyMaxHealth=840;
+        }
+    }
 	if (mApp->IsBungeeBlitzLevel())
 	{
 		BungeeDropGrid aBungeeDropGrid;

@@ -1,4 +1,4 @@
-name: Frontier menu desktop preview
+name: Boxer desktop preview
 on:
   push:
     branches: [android-sandbox]
@@ -239,7 +239,7 @@ jobs:
         s = z.read_text()
         marker = 'void Zombie::Update()\n{'
         hit = ''' 
-            if (mZombieType == ZOMBIE_PAIL && IsOnBoard() && mApp->IsSandbox()) {
+            if (mBoxer && !BoxingGuard() && IsOnBoard() && mApp->IsSandbox()) {
                 if (auto request = std::fopen("preview-hit", "r")) {
                     std::fclose(request);
                     std::remove("preview-hit");

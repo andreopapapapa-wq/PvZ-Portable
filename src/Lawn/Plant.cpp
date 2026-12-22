@@ -951,7 +951,7 @@ void Plant::UpdateShooter()
 	mLaunchCounter--;
 	if (mLaunchCounter <= 0)
 	{
-		mLaunchCounter = mLaunchRate - Sexy::Rand(15);
+		mLaunchCounter = mLaunchRate - (mSeedType==SEED_SHERIFF ? 0 : Sexy::Rand(15));
 
 		if (mSeedType == SeedType::SEED_THREEPEATER)
 		{
@@ -3956,7 +3956,7 @@ void Plant::Draw(Graphics* g)
 	float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
 	if (mSeedType == SEED_SHERIFF && !mSquished)
     {
-        int f = (mBoard->mMainCounter/3 + mPlantCol*7 + mRow*11) % 64;
+        int f = (150-std::clamp(int(mLaunchCounter),0,150))*64/75 % 64;
         if (mShootingCounter > 0) f = 64 + std::clamp((35-mShootingCounter)*24/34,0,24);
         else if (mSheriffRecovery > 0) f = 128 - mSheriffRecovery;
         DrawShadow(g,aOffsetX,aOffsetY);

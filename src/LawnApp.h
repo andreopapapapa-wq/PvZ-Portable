@@ -246,7 +246,10 @@ public:
 	int								GetSeedsAvailable();
 	Sexy::SharedImageRef mBruteAtlas, mBruteBite, mSheriff, mSilverStar;
 	Sexy::SharedImageRef mBikerAtlas[4], mBruteIdle;
-	bool IsSandbox() const { return mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1; }
+	Sexy::SharedImageRef mBoxerAtlas[5];
+    bool mSandboxSelected = false;
+    bool IsSandbox() const { return mSandboxSelected && mGameMode >= GAMEMODE_SURVIVAL_ENDLESS_STAGE_1 && mGameMode <= GAMEMODE_SURVIVAL_ENDLESS_STAGE_5; }
+    bool IsBoxingLawn() const { return IsSandbox() && mGameMode == GAMEMODE_SURVIVAL_ENDLESS_STAGE_1; }
 	Reanimation*					AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType);
 	PvzpParticleSystem*				AddPvzpParticle(float theX, float theY, int theRenderOrder, ParticleEffect theEffect);
 	ParticleSystemID		ParticleGetID(PvzpParticleSystem* theParticle);
