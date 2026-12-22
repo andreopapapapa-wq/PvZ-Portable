@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PvZ Sheriff</string>
+    <string name="app_name">PvZ Frontier</string>
 
     <!-- ResourceImportActivity -->
     <string name="status_ready">Game resources found. Ready to play!</string>

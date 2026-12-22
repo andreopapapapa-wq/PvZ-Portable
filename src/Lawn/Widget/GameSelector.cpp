@@ -23,6 +23,7 @@
 #include "../LawnCommon.h"
 #include "../../PvzpLib/PvzpLog.h"
 #include "GameButton.h"
+#include <cmath>
 #include "StoreScreen.h"
 #include "ZombatarWidget.h"
 #include "../ZenGarden.h"
@@ -746,6 +747,11 @@ void GameSelector::UpdateTooltip()
 
 void GameSelector::Update()
 {
+    if (mSandboxButton && !mSandboxButton->mBtnNoDraw && !mSandboxButton->mIsDown) {
+        const float phase = mApp->mAppCounter * 0.037f;
+        const int w = 158 + int(5 * std::sin(phase));
+        mSandboxButton->Resize(171-w/2, 252+int(4*std::sin(phase)), w, 33);
+    }
 	Widget::Update();
 	MarkDirty();
 	UpdateTooltip();

@@ -1549,7 +1549,8 @@ void Board::InitLevel()
 		// fill the seed bank with all seed types in order
 		for (int i = 0; i < mSeedBank->mNumPackets; i++)
 		{
-			mSeedBank->mSeedPackets[i].SetPacketType((SeedType)i);
+			const bool sheriff = mApp->IsFirstTimeAdventureMode() && mLevel <= 7 && i == mSeedBank->mNumPackets-1;
+            mSeedBank->mSeedPackets[i].SetPacketType(sheriff ? SEED_SHERIFF : (SeedType)i);
 		}
 	}
 	MarkAllDirty();
@@ -8750,6 +8751,8 @@ int Board::GetNumSeedsInBank()
 
 	int aNumSeeds = mApp->mPlayerInfo->mPurchases[StoreItem::STORE_ITEM_PACKET_UPGRADE] + 6;
 	int aSeedsAvailable = mApp->GetSeedsAvailable();
+    if (mApp->IsFirstTimeAdventureMode() && mLevel <= 7)
+        return std::min(7, aSeedsAvailable + 1);
 	return std::min(aNumSeeds, aSeedsAvailable);
 }
 

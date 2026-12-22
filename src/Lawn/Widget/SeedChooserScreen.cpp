@@ -284,7 +284,12 @@ bool SeedChooserScreen::Has7Rows()
 
 void SeedChooserScreen::GetSeedPositionInChooser(int theIndex, int& x, int& y)
 {
-	if (theIndex == SEED_SHERIFF) { x = 466; y = 418; return; }
+	if (theIndex == SEED_SHERIFF || (theIndex >= 0 && theIndex < 8)) {
+        const int col = theIndex == SEED_SHERIFF ? 1 : theIndex == 0 ? 0 : theIndex + 1;
+        x = 5 + 50*col;
+        y = Has7Rows() ? 123 : 128;
+        return;
+    }
 	if (theIndex == SEED_IMITATER)
 	{
 		x = mImitaterButton->mX;
@@ -351,7 +356,12 @@ void SeedChooserScreen::Draw(Graphics* g)
 	// the localization key name is wrong
 	PvzpDrawString(g, "[CHOOSE_YOUR_PLANTS]", 229, 110, Sexy::FONT_DWARVENTODCRAFT18YELLOW, Color::White, DS_ALIGN_CENTER);
 
-	int aNumSeeds = Has7Rows() ? 48 : 40;
+	if (mChosenSeeds[SEED_SHERIFF].mSeedState != SEED_IN_CHOOSER) {
+        int sx,sy;
+        GetSeedPositionInChooser(SEED_SHERIFF,sx,sy);
+        DrawSeedPacket(g,sx,sy,SEED_SHERIFF,SEED_NONE,0,55,true,false);
+    }
+    int aNumSeeds = Has7Rows() ? 48 : 40;
 	for (SeedType aSeedShadow = SEED_PEASHOOTER; aSeedShadow < aNumSeeds; aSeedShadow = (SeedType)(aSeedShadow + 1))
 	{
 		int x, y;

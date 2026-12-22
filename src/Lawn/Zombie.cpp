@@ -5732,7 +5732,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	// Match the supporting foot to the ground. Each atlas advances its
 	// planted boot by half a stride over the 32 stance frames.
 	const bool resting = (!IsOnBoard() || mVelX == 0.0f) && !IsImmobilizied() && !mMindControlled;
-    const float sway = resting ? 0.036f * std::sin(mApp->mAppCounter * 0.034f + mRow * 1.7f + mPosX * .05f) : 0.f;
+    const int idleFrame = int(mApp->mAppCounter / 4 + 13*mRow + int(mPosX)) & 63;
     auto strideFrame = [this](float stride) {
 		const float distance = (mMindControlled ? mPosX : -mPosX);
 		return static_cast<int>(std::floor(distance * 64.0f / stride)) & 63;
@@ -5740,21 +5740,20 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	if (mZombieType == ZOMBIE_PAIL && mZombiePhase != PHASE_ZOMBIE_BURNED)
 	{
 		const bool dying = mZombiePhase == PHASE_ZOMBIE_DYING;
-		const int action = dying ? 2 : mIsEating ? 1 : 0;
-		constexpr const char* paths[] = {"properties/biker.png", "properties/biker-eat.png", "properties/biker-fall.png"};
+		const int action = dying ? 2 : mIsEating ? 1 : resting ? 3 : 0;
+		constexpr const char* paths[] = {"properties/biker.png", "properties/biker-eat.png", "properties/biker-fall.png","properties/biker-idle.png"};
 		auto& atlas = mApp->mBikerAtlas[action];
 		if (!atlas.mSharedImage) atlas = mApp->GetSharedImage(paths[action]);
 		Image* sheet = atlas;
 		const int size = dying ? 224 : 144;
 		if (sheet && sheet->mWidth == size * 8 && sheet->mHeight == size * 8)
 		{
-			const int index = action ? std::clamp(int(aBodyReanim->mAnimTime * 64), 0, 63) : resting ? 32 : strideFrame(48.0f);
+			const int index = action == 3 ? idleFrame : action ? std::clamp(int(aBodyReanim->mAnimTime * 64), 0, 63) : strideFrame(48.0f);
 			const Rect frame(index % 8 * size, index / 8 * size, size, size);
 			Graphics sprite(*g);
 			sprite.SetColorizeImages(true);
 			sprite.SetColor(aColorOverride);
-			if (resting && !action) sprite.DrawImageRotatedF(sheet,-36,int(theDrawPos.mBodyY)-19,sway,90,138,&frame);
-            else sprite.DrawImageMirror(sheet, 36 - size / 2, int(theDrawPos.mBodyY) + 125 - size, frame, mMindControlled);
+			sprite.DrawImageMirror(sheet, 36 - size / 2, int(theDrawPos.mBodyY) + 125 - size, frame, mMindControlled);
 			return;
 		}
 	}
@@ -5763,9 +5762,9 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	{
 		const bool bite = mZombiePhase == PHASE_GARGANTUAR_SMASHING || mIsEating;
 		const bool dying = mZombiePhase == PHASE_ZOMBIE_DYING;
-		auto& atlas = bite || dying ? mApp->mBruteBite : mApp->mBruteAtlas;
+		auto& atlas = resting && !bite && !dying ? mApp->mBruteIdle : bite || dying ? mApp->mBruteBite : mApp->mBruteAtlas;
 		if (!atlas.mSharedImage)
-			atlas = mApp->GetSharedImage(bite || dying ? "properties/brute-bite.png" : "properties/brute.png");
+			atlas = mApp->GetSharedImage(resting && !bite && !dying ? "properties/brute-idle.png" : bite || dying ? "properties/brute-bite.png" : "properties/brute.png");
 		Image* sheet = atlas;
 		if (sheet && sheet->mWidth == 1536 && sheet->mHeight == (bite || dying ? 1728 : 1536))
 		{
@@ -5804,10 +5803,9 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 			else
 			{
 				// 64 poses per cycle. The bite connects at the 64% damage cue.
-				const int index = bite ? std::min(63, int(t * 64)) : resting ? 32 : strideFrame(64.0f);
+				const int index = bite ? std::min(63, int(t * 64)) : resting ? idleFrame : strideFrame(64.0f);
 				const Rect frame(index % 8 * 192, index / 8 * 192, 192, 192);
-				if (resting && !bite) sprite.DrawImageRotatedF(sheet,x,y,sway,99,187,&frame);
-                else sprite.DrawImageMirror(sheet, x, y, frame, mMindControlled);
+				sprite.DrawImageMirror(sheet, x, y, frame, mMindControlled);
 			}
 			return;
 		}
