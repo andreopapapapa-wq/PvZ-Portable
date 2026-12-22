@@ -1,4 +1,4 @@
-name: FPV desktop preview
+name: Offnik desktop preview
 on:
   push:
     branches: [android-sandbox]

@@ -254,6 +254,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	switch (theType)
 	{
 	case ZombieType::ZOMBIE_NORMAL:
+        mBodyHealth = 297;
 		LoadPlainZombieReanim();
 		break;
 
@@ -3493,7 +3494,7 @@ void Zombie::DropPole()
 
 bool Zombie::CanLoseBodyParts()
 {
-	return !mBoxer && mZombieType != ZOMBIE_TRAFFIC_CONE && mZombieType != ZOMBIE_PAIL &&
+	return !mBoxer && mZombieType != ZOMBIE_NORMAL && mZombieType != ZOMBIE_TRAFFIC_CONE && mZombieType != ZOMBIE_PAIL &&
 		mZombieType != ZombieType::ZOMBIE_ZAMBONI &&
 		mZombieType != ZombieType::ZOMBIE_BUNGEE &&
 		mZombieType != ZombieType::ZOMBIE_CATAPULT &&
@@ -3912,7 +3913,7 @@ void Zombie::DropArm(unsigned int theDamageFlags)
 void Zombie::UpdateDamageStates(unsigned int theDamageFlags)
 {
     // Sprite characters have their own damage poses and death cycles.
-    if (mBoxer || mZombieType == ZOMBIE_TRAFFIC_CONE || mZombieType == ZOMBIE_PAIL ||
+    if (mBoxer || mZombieType==ZOMBIE_NORMAL || mZombieType == ZOMBIE_TRAFFIC_CONE || mZombieType == ZOMBIE_PAIL ||
         mZombieType == ZOMBIE_GARGANTUAR || mZombieType == ZOMBIE_REDEYE_GARGANTUAR) {
         if (mHasArm && mBodyHealth > 0 && mBodyHealth * 3 < mBodyMaxHealth * 2) {
             mHasArm=false;
@@ -5690,9 +5691,9 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 
 	if (mZombiePhase==PHASE_ZOMBIE_BURNED) {
         int who=mBoxer?0:mZombieType==ZOMBIE_TRAFFIC_CONE?1:mZombieType==ZOMBIE_PAIL?2:
-            (mZombieType==ZOMBIE_GARGANTUAR||mZombieType==ZOMBIE_REDEYE_GARGANTUAR)?3:-1;
+            (mZombieType==ZOMBIE_GARGANTUAR||mZombieType==ZOMBIE_REDEYE_GARGANTUAR)?3:mZombieType==ZOMBIE_NORMAL?4:-1;
         if(who>=0){
-            const char* path[]={"properties/ash-box.png","properties/ash-short.png","properties/ash-biker.png","properties/ash-brute.png"};
+            const char* path[]={"properties/ash-box.png","properties/ash-short.png","properties/ash-biker.png","properties/ash-brute.png","properties/ash-off.png"};
             auto& ref=mApp->mAshPose[who];
             if(!ref.mSharedImage)ref=mApp->GetSharedImage(path[who]);
             Image* sheet=ref;
@@ -5788,6 +5789,29 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
         part(0,0,n,top);part(cut,top,n-cut,bottom-top);part(0,bottom,n,n-bottom);
         fallingLimb(gg,im,Rect(fr.mX,fr.mY+top,cut,bottom-top),x+(mMindControlled?n-cut:0),y+top,y+n-5);
     };
+    if(mZombieType==ZOMBIE_NORMAL && !mBoxer && mZombiePhase!=PHASE_ZOMBIE_BURNED){
+        bool dead=mZombiePhase==PHASE_ZOMBIE_DYING||mZombiePhase==PHASE_ZOMBIE_MOWERED;
+        int action=dead?3:mIsEating?2:resting?0:1;
+        const char* names[]={"off-idle","off-walk","off-eat","off-fall"};
+        auto& ref=mApp->mOffPose[action+(mHasArm?0:4)];
+        if(!ref.mSharedImage)ref=mApp->GetSharedImage((std::string("properties/")+names[action]+(mHasArm?".png":"-hurt.png")).c_str());
+        Image* atlas=ref;
+        int n=dead?208:144;
+        if(atlas && atlas->mWidth==n*8 && atlas->mHeight==n*8){
+            int k=action==0?idleFrame:action==1?strideFrame(64.f):std::clamp(int(aBodyReanim->mAnimTime*64),0,63);
+            Graphics pose(*g);
+            pose.SetColorizeImages(true);pose.SetColor(aColorOverride);
+            int y=int(theDrawPos.mBodyY)+125-n;
+            pose.DrawImageMirror(atlas,36-n/2,y,Rect(k%8*n,k/8*n,n,n),mMindControlled);
+            if(!mHasArm && !dead && mZombieAge-mArmLostAt<70){
+                auto& limb=mApp->mOffPose[8];
+                if(!limb.mSharedImage)limb=mApp->GetSharedImage("properties/off-arm.png");
+                Image* piece=limb;
+                if(piece)fallingLimb(pose,piece,Rect(0,0,52,52),-5,y+54,y+n);
+            }
+            return;
+        }
+    }
     if ((mZombieType == ZOMBIE_TRAFFIC_CONE || mBoxer) && mZombiePhase != PHASE_ZOMBIE_BURNED) {
         const bool dwarf=mZombieType == ZOMBIE_TRAFFIC_CONE;
         const bool dead=mZombiePhase==PHASE_ZOMBIE_DYING;
@@ -8890,7 +8914,7 @@ void Zombie::ApplyBurn()
 	{
 		DieWithLoot();
 	}
-	else if(mBoxer || mZombieType==ZOMBIE_TRAFFIC_CONE || mZombieType==ZOMBIE_PAIL || mZombieType==ZOMBIE_GARGANTUAR || mZombieType==ZOMBIE_REDEYE_GARGANTUAR){
+	else if(mBoxer || mZombieType==ZOMBIE_NORMAL || mZombieType==ZOMBIE_TRAFFIC_CONE || mZombieType==ZOMBIE_PAIL || mZombieType==ZOMBIE_GARGANTUAR || mZombieType==ZOMBIE_REDEYE_GARGANTUAR){
         SetAnimRate(0.f);
         mZombiePhase=PHASE_ZOMBIE_BURNED;
         mPhaseCounter=128;
