@@ -4122,7 +4122,11 @@ void Plant::Draw(Graphics* g)
 
 void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitaterType, DrawVariation theDrawVariation, float thePosX, float thePosY)
 {
-	if (theSeedType == SEED_SHERIFF && DrawSheriff(g,thePosX,thePosY,0)) return;
+	if (theSeedType == SEED_SHERIFF) {
+        Graphics card(*g);
+        card.SetScale(g->mScaleX, g->mScaleY, thePosX, thePosY);
+        if (DrawSheriff(&card,thePosX,thePosY,0)) return;
+    }
     Graphics aSeedG(*g);
 	int aCelRow = 0;
 	int aCelCol = 2;

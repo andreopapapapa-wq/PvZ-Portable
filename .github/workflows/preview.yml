@@ -1,4 +1,4 @@
-name: Sheriff desktop preview
+name: Sheriff card desktop preview
 on:
   push:
     branches: [android-sandbox]
