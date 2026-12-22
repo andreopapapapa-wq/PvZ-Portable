@@ -4124,8 +4124,8 @@ void Zombie::UpdateZombieWalking()
 {
 	if (ZombieNotWalking())
 		return;
-    if (mBoxer || mZombieType == ZOMBIE_TRAFFIC_CONE || mZombieType == ZOMBIE_GARGANTUAR || mZombieType == ZOMBIE_REDEYE_GARGANTUAR) {
-        const float speed=(mBoxer ? 0.32f : mZombieType==ZOMBIE_TRAFFIC_CONE ? 0.26f : 0.285f)*(IsMovingAtChilledSpeed()?CHILLED_SPEED_FACTOR:1.f);
+    if (mBoxer || mZombieType==ZOMBIE_NORMAL || mZombieType == ZOMBIE_TRAFFIC_CONE || mZombieType == ZOMBIE_GARGANTUAR || mZombieType == ZOMBIE_REDEYE_GARGANTUAR) {
+        const float speed=(mBoxer ? 0.32f : mZombieType==ZOMBIE_NORMAL ? 0.245f : mZombieType==ZOMBIE_TRAFFIC_CONE ? 0.26f : 0.285f)*(IsMovingAtChilledSpeed()?CHILLED_SPEED_FACTOR:1.f);
         mPosX += IsWalkingBackwards()?speed:-speed;
         return;
     }
@@ -5689,6 +5689,25 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 		g->SetClipRect(theDrawPos.mImageOffsetX - 200.0f, theDrawPos.mImageOffsetY + theDrawPos.mBodyY - 78.0f, 520, aDrawHeight);
 	}
 
+    if(mZombiePhase==PHASE_ZOMBIE_MOWERED || mZombiePhase==PHASE_ZOMBIE_DYING){
+        int id=mBoxer?0:mZombieType==ZOMBIE_TRAFFIC_CONE?1:mZombieType==ZOMBIE_PAIL?2:
+          (mZombieType==ZOMBIE_GARGANTUAR||mZombieType==ZOMBIE_REDEYE_GARGANTUAR)?3:mZombieType==ZOMBIE_NORMAL?4:-1;
+        if(id>=0){
+            bool mow=mZombiePhase==PHASE_ZOMBIE_MOWERED;
+            auto& ref=mApp->mImpactPose[id+(mow?5:0)];
+            const char* names[]={"box","short","biker","brute","off"};
+            if(!ref.mSharedImage)ref=mApp->GetSharedImage((std::string(mow?"properties/mow-":"properties/drop-")+names[id]+".png").c_str());
+            Image* im=ref;
+            int k=mow?std::clamp(64-int(mPhaseCounter),0,63):std::clamp(int(aBodyReanim->mAnimTime*64),0,63);
+            int n=id==3?240:id==1?144:192;
+            if(im&&im->mWidth==8*n){
+                Graphics pose(*g);
+                if(mZombieFade>=0){pose.SetColorizeImages(true);pose.SetColor(Color(255,255,255,std::min(255,int(mZombieFade)*255/65)));}
+                pose.DrawImageMirror(im,(id==3?45:36)-n/2,int(theDrawPos.mBodyY)+125-n,Rect(k%8*n,k/8*n,n,n),mMindControlled);
+                return;
+            }
+        }
+    }
 	if (mZombiePhase==PHASE_ZOMBIE_BURNED) {
         int who=mBoxer?0:mZombieType==ZOMBIE_TRAFFIC_CONE?1:mZombieType==ZOMBIE_PAIL?2:
             (mZombieType==ZOMBIE_GARGANTUAR||mZombieType==ZOMBIE_REDEYE_GARGANTUAR)?3:mZombieType==ZOMBIE_NORMAL?4:-1;
@@ -5764,7 +5783,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	}
 	// Match the supporting foot to the ground. Each atlas advances its
 	// planted boot by half a stride over the 32 stance frames.
-	const bool resting = (!IsOnBoard() || mVelX == 0.0f) && !IsImmobilizied() && !mMindControlled;
+	const bool resting = (!IsOnBoard() || ZombieNotWalking()) && !IsImmobilizied() && !mMindControlled;
     const int idleFrame = int(mApp->mAppCounter / 4 + 13*mRow + int(mPosX)) & 63;
     auto strideFrame = [this](float stride) {
 		const float distance = (mMindControlled ? mPosX : -mPosX);
@@ -5773,11 +5792,12 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	auto fallingLimb = [&](Graphics& g2, Image* im, const Rect& src, int x,int y,int ground){
         float t = (mZombieAge-mArmLostAt)/70.0f;
         if(t<0 || t>=1) return;
-        float u=std::min(t*1.52f,1.f);
+        float u=std::min(t/0.55f,1.f);
+        float bounce=std::max(0.f,1.f-((t-.69f)*(t-.69f)/.0196f));
         Color tint=aColorOverride;
         tint.mAlpha=int(tint.mAlpha*std::min(1.f,(1.f-t)*4.f));
         g2.SetColor(tint);
-        g2.DrawImageRotatedF(im,x+(mMindControlled?1:-1)*t*28,y+(ground-y-src.mHeight)*u*u-55*u*(1-u),t*4.4f,src.mWidth/2,src.mHeight/2,&src);
+        g2.DrawImageRotatedF(im,x+(mMindControlled?1:-1)*t*(54-19*t),y+(ground-y-src.mHeight)*u*u-86*u*(1-u)-bounce*9, std::min(t*4.2f,3.35f)*(mMindControlled?-1:1),src.mWidth/2,src.mHeight/2,&src);
         g2.SetColor(aColorOverride);
     };
     auto damagedSprite = [&](Graphics& gg, Image* im,int x,int y,const Rect& fr,int cut,int top,int bottom){
@@ -8772,6 +8792,17 @@ void Zombie::MowDown()
 	if (mDead || mZombiePhase == ZombiePhase::PHASE_ZOMBIE_MOWERED || mZombieType == ZombieType::ZOMBIE_BOSS)
 		return;
 
+    if (mBoxer || mZombieType==ZOMBIE_NORMAL || mZombieType==ZOMBIE_TRAFFIC_CONE || mZombieType==ZOMBIE_PAIL || mZombieType==ZOMBIE_GARGANTUAR || mZombieType==ZOMBIE_REDEYE_GARGANTUAR) {
+        if (mZombiePhase==PHASE_ZOMBIE_BURNED || mZombiePhase==PHASE_ZOMBIE_DYING) return;
+        RemoveColdEffects();
+        mButteredCounter=0;
+        mIsEating=false;
+        mZombiePhase=PHASE_ZOMBIE_MOWERED;
+        mPhaseCounter=64;
+        mApp->AddPvzpParticle(mPosX+65,mPosY+75,mRenderOrder+1,ParticleEffect::PARTICLE_MOWER_CLOUD);
+        DropLoot();
+        return;
+    }
 	if (mZombieType == ZombieType::ZOMBIE_CATAPULT)
 	{
 		mApp->AddPvzpParticle(mPosX + 80.0f, mPosY + 60.0f, mRenderOrder + 1, ParticleEffect::PARTICLE_CATAPULT_EXPLOSION);
@@ -9504,6 +9535,10 @@ void Zombie::UpdateDeath()
 
 void Zombie::UpdateMowered()
 {
+    if (mBoxer || mZombieType==ZOMBIE_NORMAL || mZombieType==ZOMBIE_TRAFFIC_CONE || mZombieType==ZOMBIE_PAIL || mZombieType==ZOMBIE_GARGANTUAR || mZombieType==ZOMBIE_REDEYE_GARGANTUAR) {
+        if (--mPhaseCounter<=0) DieNoLoot();
+        return;
+    }
 	Reanimation* aMoweredReanim = mApp->ReanimationTryToGet(mMoweredReanimID);
 	if (aMoweredReanim == nullptr || aMoweredReanim->mLoopCount > 0)
 	{

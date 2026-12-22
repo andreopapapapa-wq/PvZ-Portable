@@ -97,7 +97,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_COBCANNON,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 16, .mSeedCost = 500, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 600,  .mPlantName = "COB_CANNON" },
 	{ .mSeedType = SeedType::SEED_IMITATER,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_IMITATER,      .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "IMITATER" },
 	{ .mSeedType = SeedType::SEED_SHERIFF,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 135, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "PEASHOOTER" },
-	{ .mSeedType = SeedType::SEED_FPV,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 250, .mRefreshTime = 3000,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 6000,  .mPlantName = "PEASHOOTER" },
+	{ .mSeedType = SeedType::SEED_FPV,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 250, .mRefreshTime = 3000,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 4000,  .mPlantName = "PEASHOOTER" },
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -960,7 +960,7 @@ void Plant::UpdateShooter()
             if(drone){
                 drone->mFPV=true;
                 drone->mDamageRangeFlags=127;
-                mLaunchCounter=6000;
+                mLaunchCounter=4000;
                 mApp->PlayFoley(FoleyType::FOLEY_THROW);
             }
             break;
@@ -3960,8 +3960,9 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 }
 
 static bool DrawFPV(Graphics* g,float x,float y,int k){
-    auto& ref=gLawnApp->mFPVPlant;
-    if(!ref.mSharedImage)ref=gLawnApp->GetSharedImage("properties/fpv-plant.png");
+    auto& ref=k<0?gLawnApp->mDroneIdle:gLawnApp->mFPVPlant;
+    if(!ref.mSharedImage)ref=gLawnApp->GetSharedImage(k<0?"properties/drone-rest.png":"properties/fpv-plant.png");
+    if(k<0)k=-1-k;
     Image* image=ref;
     if(!image)return false;
     g->DrawImage(image,int(x)-4,int(y)-3,Rect(k%8*88,k/8*88,88,88));
@@ -3982,8 +3983,8 @@ void Plant::Draw(Graphics* g)
 	float aOffsetX = 0.0f;
 	float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
 	if (mSeedType == SEED_FPV && !mSquished) {
-        int age=6000-mLaunchCounter;
-        int k=age>=0 && age<64 ? age : 0;
+        int age=4000-mLaunchCounter;
+        int k=age>=0 && age<64 ? age : -1-((mApp->mAppCounter/3+mRow*11+mPlantCol*7)&63);
         DrawShadow(g,aOffsetX,aOffsetY);
         if(DrawFPV(g,aOffsetX,aOffsetY,k))return;
     }
@@ -5128,7 +5129,7 @@ std::string Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
 
 std::string Plant::GetToolTip(SeedType theSeedType)
 {
-	if(theSeedType==SEED_FPV)return "Launches a drone every 60s. Cherry Bomb blast.";
+	if(theSeedType==SEED_FPV)return "Launches a drone every 40s. Cherry Bomb blast.";
     if (theSeedType == SEED_SHERIFF) return "Fires one silver star for 30 damage.";
 	const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
 	std::string aToolTip = std::format("[{}_TOOLTIP]", aPlantDef.mPlantName);

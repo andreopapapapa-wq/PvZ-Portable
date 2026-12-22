@@ -1,4 +1,4 @@
-name: Offnik desktop preview
+name: Raion desktop preview
 on:
   push:
     branches: [android-sandbox]

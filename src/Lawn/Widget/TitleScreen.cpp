@@ -60,7 +60,7 @@ TitleScreen::TitleScreen(LawnApp* theApp)
 	mLoaderScreenIsLoaded = false;
 
 	mStartButton = std::make_unique<Sexy::HyperlinkWidget>(0, this);
-	mStartButton->mColor = Sexy::Color(218, 184, 33);
+    mStartButton->mColor = Sexy::Color(255,246,227);
 	mStartButton->mOverColor = Sexy::Color(250, 90, 15);
 	mStartButton->mUnderlineSize = 0;
 	mStartButton->mDisabled = true;
@@ -157,6 +157,17 @@ void TitleScreen::Draw(Graphics* g)
 		return;
 	}
 
+    auto& ref=mApp->mStreetTitle;
+    if(!ref.mSharedImage) ref=mApp->GetSharedImage("properties/street.png");
+    Image* poster=ref;
+    if(poster){
+        g->DrawImage(poster,0,0);
+        int x=(mWidth-320)/2;
+        g->SetColor(Color(9,12,23,225));g->FillRect(x-9,504,338,75);
+        g->SetColor(Color(70,73,87));g->FillRect(x,514,320,5);
+        g->SetColor(Color(255,59,48));g->FillRect(x,514,mLoadingThreadComplete?320:int(320*mCurBarWidth/mTotalBarWidth),5);
+        return;
+    }
 	g->DrawImage(IMAGE_TITLESCREEN, 0, 0);
 	if (mNeedToInit)
 	{
@@ -329,7 +340,7 @@ void TitleScreen::Update()
 	{
 		aButtonY = PvzpAnimateCurve(10, 0, mTitleStateCounter, 534, 529, PvzpCurves::CURVE_BOUNCE);
 	}
-	mStartButton->Resize(mStartButton->mX, aButtonY, mTotalBarWidth, mStartButton->mHeight);
+    mStartButton->Resize((mWidth-314)/2,524,314,mStartButton->mHeight);
 
 	if (mTitleStateCounter > 0)
 	{
