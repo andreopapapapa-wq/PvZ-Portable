@@ -1,4 +1,4 @@
-name: Smooth Brute desktop preview
+name: Biker desktop preview
 on:
   push:
     branches: [android-sandbox]
@@ -237,9 +237,9 @@ jobs:
         p.write_text('#include <cstdio>\n'+s.replace('SDL_GL_SwapWindow(mApp->mWindow.get());',hook+'\nSDL_GL_SwapWindow(mApp->mWindow.get());'))
         z = Path('src/Lawn/Zombie.cpp')
         s = z.read_text()
-        marker = 'void Zombie::UpdateZombieGargantuar()\n{'
+        marker = 'void Zombie::Update()\n{'
         hit = ''' 
-            if (IsOnBoard() && mApp->IsSandbox()) {
+            if (mZombieType == ZOMBIE_PAIL && IsOnBoard() && mApp->IsSandbox()) {
                 if (auto request = std::fopen("preview-hit", "r")) {
                     std::fclose(request);
                     std::remove("preview-hit");

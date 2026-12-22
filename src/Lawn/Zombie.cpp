@@ -271,7 +271,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		ReanimShowPrefix("anim_bucket", RENDER_GROUP_NORMAL);
 		ReanimShowPrefix("anim_hair", RENDER_GROUP_HIDDEN);
 		mHelmType = HelmType::HELMTYPE_PAIL;
-		mHelmHealth = 1100;
+		mHelmHealth = 1230; // Biker helmet plus 270 body HP.
 		break;
 
 	case ZombieType::ZOMBIE_DOOR:
@@ -418,7 +418,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 	{
 		mWidth = 180;
 		mHeight = 180;
-		mBodyHealth = 7500;
+		mBodyHealth = 3600;
 		mAnimFrames = 24;
 		mAnimTicksPerFrame = 8;
 		mPosX = WIDE_BOARD_WIDTH + 45 + Rand(10);
@@ -452,7 +452,7 @@ void Zombie::ZombieInitialize(int theRow, ZombieType theType, bool theVariant, Z
 		if (mZombieType == ZombieType::ZOMBIE_REDEYE_GARGANTUAR)
 		{
 			aBodyReanim->SetImageOverride("anim_head1", IMAGE_REANIM_ZOMBIE_GARGANTUAR_HEAD_REDEYE);
-			mBodyHealth = 9000;
+			mBodyHealth = 6600;
 		}
 
 		break;
@@ -3492,7 +3492,7 @@ void Zombie::DropPole()
 
 bool Zombie::CanLoseBodyParts()
 {
-	return
+	return mZombieType != ZOMBIE_PAIL &&
 		mZombieType != ZombieType::ZOMBIE_ZAMBONI &&
 		mZombieType != ZombieType::ZOMBIE_BUNGEE &&
 		mZombieType != ZombieType::ZOMBIE_CATAPULT &&
@@ -5729,6 +5729,32 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 		aExtraAdditiveColor = ColorAdd(aHighlightColor, aExtraAdditiveColor);
 		aEnableExtraAdditiveDraw = true;
 	}
+	// Match the supporting foot to the ground. Each atlas advances its
+	// planted boot by half a stride over the 32 stance frames.
+	auto strideFrame = [this](float stride) {
+		const float distance = (mMindControlled ? mPosX : -mPosX);
+		return static_cast<int>(std::floor(distance * 64.0f / stride)) & 63;
+	};
+	if (mZombieType == ZOMBIE_PAIL && mZombiePhase != PHASE_ZOMBIE_BURNED)
+	{
+		const bool dying = mZombiePhase == PHASE_ZOMBIE_DYING;
+		const int action = dying ? 2 : mIsEating ? 1 : 0;
+		constexpr const char* paths[] = {"properties/biker.png", "properties/biker-eat.png", "properties/biker-fall.png"};
+		auto& atlas = mApp->mBikerAtlas[action];
+		if (!atlas.mSharedImage) atlas = mApp->GetSharedImage(paths[action]);
+		Image* sheet = atlas;
+		const int size = dying ? 224 : 144;
+		if (sheet && sheet->mWidth == size * 8 && sheet->mHeight == size * 8)
+		{
+			const int index = action ? std::clamp(int(aBodyReanim->mAnimTime * 64), 0, 63) : strideFrame(48.0f);
+			const Rect frame(index % 8 * size, index / 8 * size, size, size);
+			Graphics sprite(*g);
+			sprite.SetColorizeImages(true);
+			sprite.SetColor(aColorOverride);
+			sprite.DrawImageMirror(sheet, 36 - size / 2, int(theDrawPos.mBodyY) + 125 - size, frame, mMindControlled);
+			return;
+		}
+	}
 	if ((mZombieType == ZOMBIE_GARGANTUAR || mZombieType == ZOMBIE_REDEYE_GARGANTUAR) &&
 		mZombiePhase != PHASE_ZOMBIE_BURNED)
 	{
@@ -5775,7 +5801,7 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 			else
 			{
 				// 64 poses per cycle. The bite connects at the 64% damage cue.
-				const int index = std::min(63, int(t * 64));
+				const int index = bite ? std::min(63, int(t * 64)) : strideFrame(64.0f);
 				const Rect frame(index % 8 * 192, index / 8 * 192, 192, 192);
 				sprite.DrawImageMirror(sheet, x, y, frame, mMindControlled);
 			}
@@ -7745,7 +7771,7 @@ void Zombie::DropHelm(unsigned int theDamageFlags)
 		GetTrackPosition("anim_bucket", aPosX, aPosY);
 		ReanimShowPrefix("anim_bucket", RENDER_GROUP_HIDDEN);
 		ReanimShowPrefix("anim_hair", RENDER_GROUP_NORMAL);
-		aEffect = ParticleEffect::PARTICLE_ZOMBIE_PAIL;
+		if (mZombieType != ZOMBIE_PAIL) aEffect = ParticleEffect::PARTICLE_ZOMBIE_PAIL;
 	}
 	else if (mHelmType == HelmType::HELMTYPE_FOOTBALL)
 	{

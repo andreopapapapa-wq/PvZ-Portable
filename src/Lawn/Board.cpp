@@ -750,6 +750,9 @@ void Board::PickZombieWaves()
 		if (mApp->IsSandbox() && (aWave == 0 || aIsFlagWave) && aZombiePicker.mZombieCount < MAX_ZOMBIES_IN_WAVE)
 			PutZombieInWave(ZombieType::ZOMBIE_GARGANTUAR, aWave, &aZombiePicker);
 
+		if (mApp->IsSandbox() && aWave == 0 && aZombiePicker.mZombieCount < MAX_ZOMBIES_IN_WAVE)
+			PutZombieInWave(ZombieType::ZOMBIE_PAIL, aWave, &aZombiePicker);
+
 		// Level 5-10 adds a Gargantuar to the final wave
 		if (mLevel == 50 && aIsFinalWave)
 		{

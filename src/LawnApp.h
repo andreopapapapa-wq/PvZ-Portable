@@ -245,6 +245,7 @@ public:
 	bool							KillAlmanacDialog();
 	int								GetSeedsAvailable();
 	Sexy::SharedImageRef mBruteAtlas, mBruteBite;
+	Sexy::SharedImageRef mBikerAtlas[3];
 	bool IsSandbox() const { return mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1; }
 	Reanimation*					AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType);
 	PvzpParticleSystem*				AddPvzpParticle(float theX, float theY, int theRenderOrder, ParticleEffect theEffect);
