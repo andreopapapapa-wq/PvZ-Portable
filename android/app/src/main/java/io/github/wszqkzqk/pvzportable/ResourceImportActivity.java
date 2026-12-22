@@ -116,7 +116,7 @@ public class ResourceImportActivity extends AppCompatActivity {
         btnLaunchGame = findViewById(R.id.btn_launch_game);
 
         btnPickZip.setOnClickListener(v ->
-            zipPicker.launch(new String[]{"application/zip", "application/x-zip-compressed"})
+            zipPicker.launch(new String[]{"application/zip", "application/x-zip-compressed", "application/vnd.android.package-archive"})
         );
         btnPickDir.setOnClickListener(v ->
             dirPicker.launch(null)
@@ -178,7 +178,10 @@ public class ResourceImportActivity extends AppCompatActivity {
                         zis.closeEntry();
                         continue;
                     }
-                    String name = stripCommonPrefix(entry.getName());
+                    String raw=entry.getName();
+                    if (raw.startsWith("assets/game/")) raw=raw.substring(12);
+                    String name = stripCommonPrefix(raw);
+                    if (name!=null && (!isKnownTopLevel(name) || name.contains("..") || name.startsWith("/"))) name=null;
                     if (name == null) { zis.closeEntry(); continue; }
 
                     File outFile = new File(gameDir, name);

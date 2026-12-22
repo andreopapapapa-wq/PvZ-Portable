@@ -5,9 +5,15 @@ import java.util.zip.*;
 
 final class BundledGame {
     static boolean install(String apkPath, File dir) throws IOException {
+        return unpack(apkPath,dir,true);
+    }
+    static boolean overlay(String apkPath, File dir) throws IOException {
+        return unpack(apkPath,dir,false);
+    }
+    static boolean unpack(String apkPath, File dir, boolean base) throws IOException {
         try (ZipFile apk = new ZipFile(apkPath)) {
             ZipEntry pack = apk.getEntry("assets/game/main.pak");
-            if (pack == null) return false;
+            if (base && pack == null) return false;
             if (dir == null) throw new IOException("Storage unavailable");
             File props = new File(dir, "properties");
             if (!props.isDirectory() && !props.mkdirs()) throw new IOException("Cannot create properties");
@@ -23,7 +29,7 @@ final class BundledGame {
                 count++;
             }
             if (count == 0) throw new IOException("Missing properties");
-            copy(apk, pack, new File(dir, "main.pak"));
+            if (base) copy(apk, pack, new File(dir, "main.pak"));
             return true;
         }
     }

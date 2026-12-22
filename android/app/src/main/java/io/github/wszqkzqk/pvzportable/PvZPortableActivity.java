@@ -51,11 +51,22 @@ public class PvZPortableActivity extends SDLActivity {
 
         if (!hasGameResources(extDir)) {
             try {
-                BundledGame.install(getApplicationInfo().sourceDir, extDir);
+                if (!BundledGame.install(getApplicationInfo().sourceDir, extDir)) {
+                    for (String prev : new String[]{"boxer","frontier"}) {
+                        try {
+                            String path = getPackageManager().getApplicationInfo("io.github.wszqkzqk.pvzportable.sandbox."+prev,0).sourceDir;
+                            if (BundledGame.install(path,extDir)) break;
+                        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {}
+                    }
+                }
             } catch (java.io.IOException e) {
                 Log.e(TAG, "Bundled installation failed", e);
                 android.widget.Toast.makeText(this, "Install: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
             }
+        }
+        if (hasGameResources(extDir) && !new File(extDir,"properties/short-walk.png").isFile()) {
+            try { BundledGame.overlay(getApplicationInfo().sourceDir,extDir); }
+            catch(java.io.IOException e) {Log.e(TAG,"Cannot install updated sprites",e);}
         }
         if (!hasGameResources(extDir)) {
             super.onCreate(savedInstanceState);
