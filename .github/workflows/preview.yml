@@ -21,7 +21,7 @@ jobs:
 
     - name: Install Dependencies
       run: |
-        dnf install -y \
+        dnf --setopt=timeout=12 --setopt=retries=3 --setopt=max_parallel_downloads=8 install -y \
           alsa-lib-devel \
           libdecor-devel \
           libXcursor-devel \
