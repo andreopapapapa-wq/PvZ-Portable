@@ -5732,11 +5732,13 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	if ((mZombieType == ZOMBIE_GARGANTUAR || mZombieType == ZOMBIE_REDEYE_GARGANTUAR) &&
 		mZombiePhase != PHASE_ZOMBIE_BURNED)
 	{
-		auto& atlas = mApp->mBruteAtlas;
+		const bool bite = mZombiePhase == PHASE_GARGANTUAR_SMASHING || mIsEating;
+		const bool dying = mZombiePhase == PHASE_ZOMBIE_DYING;
+		auto& atlas = bite || dying ? mApp->mBruteBite : mApp->mBruteAtlas;
 		if (!atlas.mSharedImage)
-			atlas = mApp->GetSharedImage("properties/brute.png");
+			atlas = mApp->GetSharedImage(bite || dying ? "properties/brute-bite.png" : "properties/brute.png");
 		Image* sheet = atlas;
-		if (sheet && sheet->mWidth == 768 && sheet->mHeight == 960)
+		if (sheet && sheet->mWidth == 1536 && sheet->mHeight == (bite || dying ? 1728 : 1536))
 		{
 			Graphics sprite(*g);
 			const float t = std::clamp(aBodyReanim->mAnimTime, 0.0f, 1.0f);
@@ -5744,29 +5746,38 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 			const int y = int(theDrawPos.mBodyY) - 67;
 			sprite.SetColorizeImages(true);
 			sprite.SetColor(aColorOverride);
-			if (mZombiePhase == PHASE_ZOMBIE_DYING)
+			if (dying)
 			{
-				// Split the resting pose at the collar. The head lands before the torso.
-				const float flight = std::min(t / 0.51f, 1.0f);
-				const float bounce = std::clamp((t - 0.51f) / 0.2f, 0.0f, 1.0f);
-				const float fall = std::clamp((t - 0.22f) / 0.58f, 0.0f, 1.0f);
-				aColorOverride.mAlpha = int(aFadeAlpha * std::clamp((1.0f - t) * 5.0f, 0.0f, 1.0f));
+				// Continuous motion tied to simulation time, including slow and frozen states.
+				auto ease = [](float p) {
+					p = std::clamp(p, 0.0f, 1.0f);
+					return p*p*(3.0f-2.0f*p);
+				};
+				auto arc = [](float p) {
+					p = std::clamp(p, 0.0f, 1.0f);
+					return 4.0f*p*(1.0f-p);
+				};
+				const float flight = std::min(t / 0.49f, 1.0f);
+				const float roll = ease((t-0.49f)/0.31f);
+				const float rebound = arc((t-0.49f)/0.17f) + 0.32f*arc((t-0.66f)/0.11f);
+				const float fall = std::clamp((t-0.14f)/0.55f, 0.0f, 1.0f);
+				const float impact = arc((t-0.69f)/0.14f);
+				const float tilt = 0.09f*arc(t/0.26f) - 1.54f*fall*fall + 0.10f*impact;
+				aColorOverride.mAlpha = int(aFadeAlpha * (1.0f-ease((t-0.82f)/0.18f)));
 				sprite.SetColor(aColorOverride);
-				const Rect body(0, 768, 192, 192), head(192, 768, 192, 192);
-				sprite.DrawImageRotatedF(sheet, x, y - 53 * fall * fall, -1.54f * fall * fall, 96, 182, &body);
-				sprite.DrawImageRotatedF(sheet, x - 76 * flight - 22 * bounce,
-					y + 178 * flight * flight - 61 * flight - 44 * bounce * (1 - bounce),
-					4.6f * flight + bounce, 68, 47, &head);
+				const Rect body(0,1536,192,192), head(192,1536,192,192);
+				sprite.DrawImageRotatedF(sheet, x - 12*fall, y - 53*fall*fall - 5*impact,
+					tilt, 96, 182, &body);
+				sprite.DrawImageRotatedF(sheet, x - 72*flight - 30*roll,
+					y + 193*flight*flight - 76*flight - 17*rebound,
+					3.9f*flight + 1.7f*roll, 68, 47, &head);
 			}
 			else
 			{
-				const bool bite = mZombiePhase == PHASE_GARGANTUAR_SMASHING || mIsEating;
-				// Close the jaws at the existing 64 percent attack event.
-				const int phase = bite ? int(std::clamp((t - 0.26f) * 10.0f, 0.0f, 7.0f)) : std::min(7, int(t * 8));
-				const int index = (bite ? 8 : 0) + phase;
-				const Rect frame(index % 4 * 192, index / 4 * 192, 192, 192);
-				const int lean = bite && phase >= 2 && phase <= 4 ? 15 : 0;
-				sprite.DrawImageMirror(sheet, x + (mMindControlled ? lean : -lean), y, frame, mMindControlled);
+				// 64 poses per cycle. The bite connects at the 64% damage cue.
+				const int index = std::min(63, int(t * 64));
+				const Rect frame(index % 8 * 192, index / 8 * 192, 192, 192);
+				sprite.DrawImageMirror(sheet, x, y, frame, mMindControlled);
 			}
 			return;
 		}

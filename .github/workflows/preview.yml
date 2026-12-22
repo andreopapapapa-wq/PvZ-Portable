@@ -1,4 +1,4 @@
-name: Sandbox desktop preview
+name: Smooth Brute desktop preview
 on:
   push:
     branches: [android-sandbox]
