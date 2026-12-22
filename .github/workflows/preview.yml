@@ -1,4 +1,4 @@
-name: Biker desktop preview
+name: Sheriff desktop preview
 on:
   push:
     branches: [android-sandbox]
