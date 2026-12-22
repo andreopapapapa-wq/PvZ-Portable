@@ -5731,7 +5731,9 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 	}
 	// Match the supporting foot to the ground. Each atlas advances its
 	// planted boot by half a stride over the 32 stance frames.
-	auto strideFrame = [this](float stride) {
+	const bool resting = (!IsOnBoard() || mVelX == 0.0f) && !IsImmobilizied() && !mMindControlled;
+    const float sway = resting ? 0.036f * std::sin(mApp->mAppCounter * 0.034f + mRow * 1.7f + mPosX * .05f) : 0.f;
+    auto strideFrame = [this](float stride) {
 		const float distance = (mMindControlled ? mPosX : -mPosX);
 		return static_cast<int>(std::floor(distance * 64.0f / stride)) & 63;
 	};
@@ -5746,12 +5748,13 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 		const int size = dying ? 224 : 144;
 		if (sheet && sheet->mWidth == size * 8 && sheet->mHeight == size * 8)
 		{
-			const int index = action ? std::clamp(int(aBodyReanim->mAnimTime * 64), 0, 63) : strideFrame(48.0f);
+			const int index = action ? std::clamp(int(aBodyReanim->mAnimTime * 64), 0, 63) : resting ? 32 : strideFrame(48.0f);
 			const Rect frame(index % 8 * size, index / 8 * size, size, size);
 			Graphics sprite(*g);
 			sprite.SetColorizeImages(true);
 			sprite.SetColor(aColorOverride);
-			sprite.DrawImageMirror(sheet, 36 - size / 2, int(theDrawPos.mBodyY) + 125 - size, frame, mMindControlled);
+			if (resting && !action) sprite.DrawImageRotatedF(sheet,-36,int(theDrawPos.mBodyY)-19,sway,90,138,&frame);
+            else sprite.DrawImageMirror(sheet, 36 - size / 2, int(theDrawPos.mBodyY) + 125 - size, frame, mMindControlled);
 			return;
 		}
 	}
@@ -5801,9 +5804,10 @@ void Zombie::DrawReanim(Graphics* g, const ZombieDrawPosition& theDrawPos, int t
 			else
 			{
 				// 64 poses per cycle. The bite connects at the 64% damage cue.
-				const int index = bite ? std::min(63, int(t * 64)) : strideFrame(64.0f);
+				const int index = bite ? std::min(63, int(t * 64)) : resting ? 32 : strideFrame(64.0f);
 				const Rect frame(index % 8 * 192, index / 8 * 192, 192, 192);
-				sprite.DrawImageMirror(sheet, x, y, frame, mMindControlled);
+				if (resting && !bite) sprite.DrawImageRotatedF(sheet,x,y,sway,99,187,&frame);
+                else sprite.DrawImageMirror(sheet, x, y, frame, mMindControlled);
 			}
 			return;
 		}

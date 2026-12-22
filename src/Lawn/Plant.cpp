@@ -96,6 +96,7 @@ constinit const PlantDefinition gPlantDefs[SeedType::NUM_SEED_TYPES] = {
 	{ .mSeedType = SeedType::SEED_SPIKEROCK,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_SPIKEROCK,     .mPacketIndex = 27, .mSeedCost = 125, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPIKEROCK" },
 	{ .mSeedType = SeedType::SEED_COBCANNON,         .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_COBCANNON,     .mPacketIndex = 16, .mSeedCost = 500, .mRefreshTime = 5000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 600,  .mPlantName = "COB_CANNON" },
 	{ .mSeedType = SeedType::SEED_IMITATER,          .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_IMITATER,      .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "IMITATER" },
+	{ .mSeedType = SeedType::SEED_SHERIFF,        .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_PEASHOOTER,    .mPacketIndex = 0,  .mSeedCost = 135, .mRefreshTime = 750,    .mSubClass = PlantSubClass::SUBCLASS_SHOOTER, .mLaunchRate = 150,  .mPlantName = "PEASHOOTER" },
 	{ .mSeedType = SeedType::SEED_EXPLODE_O_NUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "EXPLODE_O_NUT" },
 	{ .mSeedType = SeedType::SEED_GIANT_WALLNUT,     .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_WALLNUT,       .mPacketIndex = 2,  .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "GIANT_WALLNUT" },
 	{ .mSeedType = SeedType::SEED_SPROUT,            .mPlantImage = nullptr, .mReanimationType = ReanimationType::REANIM_ZENGARDEN_SPROUT, .mPacketIndex = 33, .mSeedCost = 0,   .mRefreshTime = 3000,   .mSubClass = PlantSubClass::SUBCLASS_NORMAL,  .mLaunchRate = 0,    .mPlantName = "SPROUT" },
@@ -119,6 +120,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 	mAnimPing = true;
 	mFrame = 0;
 	mShootingCounter = 0;
+	mSheriffRecovery = 0;
 	mShakeOffsetX = 0.0f;
 	mShakeOffsetY = 0.0f;
 	mFrameLength = RandRangeInt(12, 18);
@@ -217,6 +219,7 @@ void Plant::PlantInitialize(int theGridX, int theGridY, SeedType theSeedType, Se
 
 		break;
 	}
+	case SeedType::SEED_SHERIFF:
 	case SeedType::SEED_PEASHOOTER:
 	case SeedType::SEED_SNOWPEA:
 	case SeedType::SEED_REPEATER:
@@ -2855,6 +2858,7 @@ void Plant::UpdateReanim()
 
 void Plant::Update()
 {
+	if (mSheriffRecovery > 0) --mSheriffRecovery;
 	bool doUpdate = false;
 	if (IsOnBoard() && mApp->mGameScene == GameScenes::SCENE_LEVEL_INTRO && mApp->IsWallnutBowlingLevel())
 		doUpdate = true;
@@ -2962,7 +2966,7 @@ Reanimation* Plant::AttachBlinkAnim(Reanimation* theReanimBody)
 			aTrackToAttach = "anim_face2";
 		}
 	}
-	else if (mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_REPEATER || mSeedType == SeedType::SEED_LEFTPEATER || mSeedType == SeedType::SEED_GATLINGPEA)
+	else if (mSeedType == SeedType::SEED_SHERIFF || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_REPEATER || mSeedType == SeedType::SEED_LEFTPEATER || mSeedType == SeedType::SEED_GATLINGPEA)
 	{
 		if (theReanimBody->TrackExists("anim_stem"))
 		{
@@ -3504,6 +3508,7 @@ float PlantFlowerPotHeightOffset(SeedType theSeedType, float theFlowerPotScale)
 		break;
 	case SeedType::SEED_HYPNOSHROOM:
 	case SeedType::SEED_MAGNETSHROOM:
+	case SeedType::SEED_SHERIFF:
 	case SeedType::SEED_PEASHOOTER:
 	case SeedType::SEED_REPEATER:
 	case SeedType::SEED_LEFTPEATER:
@@ -3935,11 +3940,29 @@ void Plant::DrawShadow(Sexy::Graphics* g, float theOffsetX, float theOffsetY)
 	}
 }
 
+static bool DrawSheriff(Graphics* g, float x, float y, int frame)
+{
+    auto& ref = gLawnApp->mSheriff;
+    if (!ref.mSharedImage) ref = gLawnApp->GetSharedImage("properties/sheriff.png");
+    Image* image = ref;
+    if (!image) return false;
+    g->DrawImage(image, int(x)-4, int(y)-5, Rect(frame%8*88, frame/8*88,88,88));
+    return true;
+}
+
 void Plant::Draw(Graphics* g)
 {
 	float aOffsetX = 0.0f;
 	float aOffsetY = PlantDrawHeightOffset(mBoard, this, mSeedType, mPlantCol, mRow);
-	if (Plant::IsFlying(mSeedType) && mSquished)
+	if (mSeedType == SEED_SHERIFF && !mSquished)
+    {
+        int f = (mBoard->mMainCounter/3 + mPlantCol*7 + mRow*11) % 64;
+        if (mShootingCounter > 0) f = 64 + std::clamp((35-mShootingCounter)*24/34,0,24);
+        else if (mSheriffRecovery > 0) f = 128 - mSheriffRecovery;
+        DrawShadow(g,aOffsetX,aOffsetY);
+        if (DrawSheriff(g,aOffsetX,aOffsetY,f)) return;
+    }
+    if (Plant::IsFlying(mSeedType) && mSquished)
 	{
 		aOffsetY += 30.0f;
 	}
@@ -4099,7 +4122,8 @@ void Plant::Draw(Graphics* g)
 
 void Plant::DrawSeedType(Graphics* g, SeedType theSeedType, SeedType theImitaterType, DrawVariation theDrawVariation, float thePosX, float thePosY)
 {
-	Graphics aSeedG(*g);
+	if (theSeedType == SEED_SHERIFF && DrawSheriff(g,thePosX,thePosY,0)) return;
+    Graphics aSeedG(*g);
 	int aCelRow = 0;
 	int aCelCol = 2;
 	float aOffsetX = 0.0f;
@@ -4496,6 +4520,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	ProjectileType aProjectileType = ProjectileType::PROJECTILE_PEA;
 	switch (mSeedType)
 	{
+	case SeedType::SEED_SHERIFF:
 	case SeedType::SEED_PEASHOOTER:
 	case SeedType::SEED_REPEATER:
 	case SeedType::SEED_THREEPEATER:
@@ -4586,7 +4611,7 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 		aOriginX = mX + 12;
 		aOriginY = mY - 56;
 	}
-	else if (mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_REPEATER)
+	else if (mSeedType == SeedType::SEED_SHERIFF || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_SNOWPEA || mSeedType == SeedType::SEED_REPEATER)
 	{
 		int aOffsetX, aOffsetY;
 		GetPeaHeadOffset(aOffsetX, aOffsetY);
@@ -4677,6 +4702,11 @@ void Plant::Fire(Zombie* theTargetZombie, int theRow, PlantWeapon thePlantWeapon
 	}
 
 	Projectile* aProjectile = mBoard->AddProjectile(aOriginX, aOriginY, mRenderOrder - 1, theRow, aProjectileType);
+	aProjectile->mSheriffStar = mSeedType == SEED_SHERIFF;
+    if (aProjectile->mSheriffStar) {
+        mSheriffRecovery = 40;
+        aProjectile->mRotationSpeed = 0.09817477f;
+    }
 	aProjectile->mDamageRangeFlags = GetDamageRangeFlags(thePlantWeapon);
 
 	if (mSeedType == SeedType::SEED_CABBAGEPULT || mSeedType == SeedType::SEED_KERNELPULT ||
@@ -4796,7 +4826,7 @@ Zombie* Plant::FindTargetZombie(int theRow, PlantWeapon thePlantWeapon)
 		bool needPortalCheck = false;
 		if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_PORTAL_COMBAT)
 		{
-			if (mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_CACTUS || mSeedType == SeedType::SEED_REPEATER)
+			if (mSeedType == SeedType::SEED_SHERIFF || mSeedType == SeedType::SEED_PEASHOOTER || mSeedType == SeedType::SEED_CACTUS || mSeedType == SeedType::SEED_REPEATER)
 			{
 				needPortalCheck = true;
 			}
@@ -5037,6 +5067,7 @@ int Plant::GetCost(SeedType theSeedType, SeedType theImitaterType)
 
 std::string Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
 {
+	if (theSeedType == SEED_SHERIFF) return "Pea Sheriff";
 	const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
 	std::string aName = std::format("[{}]", aPlantDef.mPlantName);
 	std::string aTranslatedName(PvzpStringTranslate(aName));
@@ -5054,6 +5085,7 @@ std::string Plant::GetNameString(SeedType theSeedType, SeedType theImitaterType)
 
 std::string Plant::GetToolTip(SeedType theSeedType)
 {
+	if (theSeedType == SEED_SHERIFF) return "Fires one silver star for 30 damage.";
 	const PlantDefinition& aPlantDef = GetPlantDefinition(theSeedType);
 	std::string aToolTip = std::format("[{}_TOOLTIP]", aPlantDef.mPlantName);
 	return std::string(PvzpStringTranslate(aToolTip));

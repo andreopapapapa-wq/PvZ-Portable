@@ -244,7 +244,7 @@ public:
 	AlmanacDialog*					DoAlmanacDialog(SeedType theSeedType = SeedType::SEED_NONE, ZombieType theZombieType = ZombieType::ZOMBIE_INVALID);
 	bool							KillAlmanacDialog();
 	int								GetSeedsAvailable();
-	Sexy::SharedImageRef mBruteAtlas, mBruteBite;
+	Sexy::SharedImageRef mBruteAtlas, mBruteBite, mSheriff, mSilverStar;
 	Sexy::SharedImageRef mBikerAtlas[3];
 	bool IsSandbox() const { return mGameMode == GameMode::GAMEMODE_SURVIVAL_ENDLESS_STAGE_1; }
 	Reanimation*					AddReanimation(float theX, float theY, int theRenderOrder, ReanimationType theReanimationType);

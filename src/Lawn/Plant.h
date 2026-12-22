@@ -194,6 +194,7 @@ public:
 	int32_t                 mStartRow;
 	ParticleSystemID        mParticleID;
 	int32_t                 mShootingCounter;
+    int32_t mSheriffRecovery;
 	ReanimationID           mBodyReanimID;
 	ReanimationID           mHeadReanimID;
 	ReanimationID           mHeadReanimID2;

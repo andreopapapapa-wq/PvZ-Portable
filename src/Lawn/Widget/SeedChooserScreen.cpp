@@ -284,6 +284,7 @@ bool SeedChooserScreen::Has7Rows()
 
 void SeedChooserScreen::GetSeedPositionInChooser(int theIndex, int& x, int& y)
 {
+	if (theIndex == SEED_SHERIFF) { x = 466; y = 418; return; }
 	if (theIndex == SEED_IMITATER)
 	{
 		x = mImitaterButton->mX;

@@ -66,6 +66,7 @@ void Projectile::ProjectileInitialize(int theX, int theY, int theRenderOrder, in
 {
 	int aGridX = mBoard->PixelToGridXKeepOnBoard(theX, theY);
 	mProjectileType = theProjectileType;
+	mSheriffStar = false;
 	mPosX = theX;
 	mPosY = theY;
 	mPosZ = 0.0f;
@@ -838,7 +839,7 @@ void Projectile::DoImpact(Zombie* theZombie)
 	else if (theZombie)
 	{
 		unsigned int aDamageFlags = GetDamageFlags(theZombie);
-		theZombie->TakeDamage(GetProjectileDef().mDamage, aDamageFlags);
+		theZombie->TakeDamage(mSheriffStar && mProjectileType == PROJECTILE_PEA ? 30 : GetProjectileDef().mDamage, aDamageFlags);
 	}
 
 	float aLastPosX = mPosX - mVelX;
@@ -989,6 +990,12 @@ void Projectile::Draw(Graphics* g)
 	case ProjectileType::PROJECTILE_PEA:
 	case ProjectileType::PROJECTILE_ZOMBIE_PEA:
 		aImage = IMAGE_PROJECTILEPEA;
+        if (mSheriffStar) {
+            auto& star = mApp->mSilverStar;
+            if (!star.mSharedImage) star = mApp->GetSharedImage("properties/silver-star.png");
+            Image* img = star;
+            if (img) aImage = img;
+        }
 		break;
 	case ProjectileType::PROJECTILE_SNOWPEA:
 		aImage = IMAGE_PROJECTILESNOWPEA;

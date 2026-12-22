@@ -59,6 +59,7 @@ public:
 	float                   mAccZ;
 	float                   mShadowY;
 	bool                    mDead;
+    bool mSheriffStar;
 	int32_t                 mAnimTicksPerFrame;
 	ProjectileMotion        mMotionType;
 	ProjectileType          mProjectileType;
